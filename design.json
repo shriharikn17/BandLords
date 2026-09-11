@@ -1,0 +1,754 @@
+{
+  "title": "BandLords",
+  "brief": {
+    "audience": "Fans exploring India's rock and metal scene.",
+    "task": "Find a band by name, genre or city and follow its discography to individual tracks.",
+    "constraints": "Build on the existing catalogue. Identify fictional demo entries. Use the supplied Fault Lines artwork in the demo; display only published catalogue records when connected to PostgreSQL.",
+    "direction": "Dark editorial brutalism"
+  },
+  "tokens": {
+    "colors": {
+      "ink": "#10100f",
+      "panel": "#191917",
+      "paper": "#f1efea",
+      "muted": "#b2aea5",
+      "line": "#3b3934",
+      "rust": "#f18a70",
+      "control": "#6d695f"
+    },
+    "sizes": [
+      14,
+      16,
+      18,
+      24,
+      32,
+      44,
+      48,
+      56,
+      64,
+      80,
+      96,
+      104
+    ],
+    "text": {
+      "display": {
+        "fontFamily": "Barlow Condensed",
+        "fontSize": 104,
+        "fontWeight": 700,
+        "lineHeight": 0.92,
+        "letterSpacing": -1,
+        "color": "$paper"
+      },
+      "heading": {
+        "fontFamily": "Barlow Condensed",
+        "fontSize": 48,
+        "fontWeight": 700,
+        "lineHeight": 1.02,
+        "color": "$paper"
+      },
+      "entry": {
+        "fontFamily": "Barlow Condensed",
+        "fontSize": 32,
+        "fontWeight": 600,
+        "lineHeight": 1.05,
+        "color": "$paper"
+      },
+      "body": {
+        "fontFamily": "DM Sans",
+        "fontSize": 18,
+        "lineHeight": 1.55,
+        "color": "$muted"
+      },
+      "ui": {
+        "fontFamily": "DM Sans",
+        "fontSize": 14,
+        "fontWeight": 600,
+        "lineHeight": 1.4,
+        "color": "$paper"
+      }
+    }
+  },
+  "fonts": [],
+  "components": {
+    "action": {
+      "id": "action",
+      "name": "Primary action",
+      "type": "frame",
+      "children": [
+        {
+          "id": "action-label",
+          "name": "Action label",
+          "type": "text",
+          "text": "Find bands",
+          "style": "ui",
+          "color": "$ink"
+        }
+      ],
+      "layout": "row",
+      "padding": [
+        12,
+        20
+      ],
+      "align": "center",
+      "justify": "center",
+      "h": 48,
+      "fill": "$rust"
+    },
+    "band": {
+      "id": "band",
+      "name": "Band row",
+      "type": "frame",
+      "children": [
+        {
+          "id": "band-details",
+          "name": "Band details",
+          "type": "frame",
+          "children": [
+            {
+              "id": "band-name",
+              "name": "Band name",
+              "type": "text",
+              "text": "Basalt Veil",
+              "style": "entry"
+            },
+            {
+              "id": "band-location",
+              "name": "Origin and genre",
+              "type": "text",
+              "text": "Bengaluru · Progressive metal",
+              "style": "ui",
+              "color": "$muted"
+            }
+          ],
+          "layout": "column",
+          "w": "fill",
+          "gap": 4
+        },
+        {
+          "id": "band-arrow",
+          "name": "Open band",
+          "type": "text",
+          "text": "↗",
+          "style": "ui",
+          "color": "$rust"
+        }
+      ],
+      "layout": "row",
+      "w": "fill",
+      "align": "center",
+      "padding": [
+        16,
+        0
+      ],
+      "stroke": "$line",
+      "strokeWidth": 1,
+      "strokeSides": [
+        "top"
+      ]
+    },
+    "city": {
+      "id": "city",
+      "name": "City row",
+      "type": "frame",
+      "children": [
+        {
+          "id": "city-label",
+          "name": "City name",
+          "type": "text",
+          "text": "Bengaluru",
+          "style": "entry",
+          "w": "fill"
+        },
+        {
+          "id": "city-arrow",
+          "name": "Open city",
+          "type": "text",
+          "text": "↗",
+          "style": "ui",
+          "color": "$rust"
+        }
+      ],
+      "w": "fill",
+      "layout": "row",
+      "align": "center",
+      "padding": [
+        12,
+        0
+      ],
+      "stroke": "$line",
+      "strokeWidth": 1,
+      "strokeSides": [
+        "top"
+      ]
+    }
+  },
+  "artboards": [
+    {
+      "id": "home",
+      "name": "Home / Desktop",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": "hug",
+      "fill": "$ink",
+      "grid": {
+        "columns": 12,
+        "margin": 120,
+        "gutter": 24
+      },
+      "layout": "column",
+      "gap": 32,
+      "padding": [
+        0,
+        120,
+        80
+      ],
+      "children": [
+        {
+          "id": "masthead",
+          "name": "Site header",
+          "type": "frame",
+          "children": [
+            {
+              "id": "wordmark",
+              "name": "BandLords",
+              "type": "text",
+              "text": "BandLords",
+              "style": "entry",
+              "w": "fill"
+            },
+            {
+              "id": "nav-home",
+              "name": "Home link",
+              "type": "text",
+              "text": "Home",
+              "style": "ui"
+            },
+            {
+              "id": "nav-archive",
+              "name": "Archive link",
+              "type": "text",
+              "text": "Archives",
+              "style": "ui"
+            }
+          ],
+          "layout": "row",
+          "gap": 24,
+          "h": 72,
+          "align": "center",
+          "stroke": "$line",
+          "strokeWidth": 1,
+          "strokeSides": [
+            "bottom"
+          ]
+        },
+        {
+          "id": "demo",
+          "name": "Demo notice",
+          "type": "text",
+          "text": "Local preview · Artists, releases, and tracks shown here are fictional.",
+          "style": "ui",
+          "color": "$muted"
+        },
+        {
+          "id": "hero",
+          "name": "Homepage hero",
+          "type": "frame",
+          "children": [
+            {
+              "id": "intro",
+              "name": "Archive introduction",
+              "type": "frame",
+              "children": [
+                {
+                  "id": "hero-title",
+                  "name": "Hero heading",
+                  "type": "text",
+                  "text": "",
+                  "style": "display",
+                  "spans": [
+                    {
+                      "text": "Indian rock\n"
+                    },
+                    {
+                      "text": "& metal.",
+                      "color": "$rust"
+                    }
+                  ]
+                },
+                {
+                  "id": "hero-description",
+                  "name": "Archive description",
+                  "type": "text",
+                  "text": "Find bands across India and explore their discographies, one track at a time.",
+                  "style": "body"
+                },
+                {
+                  "id": "search",
+                  "name": "Archive search",
+                  "type": "frame",
+                  "children": [
+                    {
+                      "id": "search-field",
+                      "name": "Search input",
+                      "type": "frame",
+                      "children": [
+                        {
+                          "id": "search-placeholder",
+                          "name": "Search prompt",
+                          "type": "text",
+                          "text": "Band, genre, or city",
+                          "style": "ui",
+                          "color": "$muted"
+                        }
+                      ],
+                      "layout": "column",
+                      "justify": "center",
+                      "w": "fill",
+                      "h": 48,
+                      "padding": [
+                        0,
+                        16
+                      ],
+                      "stroke": "$control",
+                      "strokeWidth": 1,
+                      "fill": "$panel"
+                    },
+                    {
+                      "id": "search-submit",
+                      "name": "Submit search",
+                      "type": "instance",
+                      "component": "action",
+                      "overrides": {}
+                    }
+                  ],
+                  "layout": "row",
+                  "gap": 8,
+                  "w": "fill"
+                }
+              ],
+              "w": "fill",
+              "layout": "column",
+              "gap": 24
+            },
+            {
+              "id": "feature",
+              "name": "Band of the Day",
+              "type": "frame",
+              "w": 672,
+              "layout": "column",
+              "gap": 8,
+              "children": [
+                {
+                  "id": "featured-heading",
+                  "name": "Band of the Day heading",
+                  "type": "text",
+                  "text": "Band of the Day",
+                  "style": "entry",
+                  "fontSize": 24
+                },
+                {
+                  "id": "feature-link",
+                  "name": "Band of the Day link",
+                  "type": "frame",
+                  "children": [
+                    {
+                      "id": "feature-art",
+                      "name": "Fault Lines artwork",
+                      "type": "image",
+                      "src": "public/art/fault-lines.webp",
+                      "fit": "cover",
+                      "w": "fill",
+                      "h": 404
+                    },
+                    {
+                      "id": "feature-caption",
+                      "name": "Featured band caption",
+                      "type": "frame",
+                      "children": [
+                        {
+                          "id": "feature-details",
+                          "name": "Featured band details",
+                          "type": "frame",
+                          "children": [
+                            {
+                              "id": "feature-name",
+                              "name": "Band name",
+                              "type": "text",
+                              "text": "Basalt Veil",
+                              "style": "entry"
+                            },
+                            {
+                              "id": "feature-origin",
+                              "name": "Origin and genre",
+                              "type": "text",
+                              "text": "Bengaluru · Progressive metal",
+                              "style": "ui",
+                              "color": "$muted"
+                            }
+                          ],
+                          "layout": "column",
+                          "gap": 4,
+                          "w": "fill"
+                        },
+                        {
+                          "id": "feature-arrow",
+                          "name": "Open featured band",
+                          "type": "text",
+                          "text": "↗",
+                          "style": "entry",
+                          "color": "$rust"
+                        }
+                      ],
+                      "layout": "row",
+                      "align": "center",
+                      "w": "fill",
+                      "padding": [
+                        16,
+                        24
+                      ]
+                    }
+                  ],
+                  "w": "fill",
+                  "layout": "column",
+                  "fill": "$panel",
+                  "stroke": "$line",
+                  "strokeWidth": 1
+                }
+              ]
+            }
+          ],
+          "layout": "row",
+          "align": "center",
+          "gap": 48,
+          "padding": [
+            16,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "song",
+          "name": "Song of the Day",
+          "type": "frame",
+          "layout": "row",
+          "align": "center",
+          "w": "fill",
+          "gap": 28,
+          "padding": [
+            20,
+            0,
+            4
+          ],
+          "stroke": "$line",
+          "strokeWidth": 1,
+          "strokeSides": [
+            "top"
+          ],
+          "children": [
+            {
+              "id": "song-label",
+              "name": "Song of the Day heading",
+              "type": "text",
+              "text": "Song of the Day",
+              "style": "entry"
+            },
+            {
+              "id": "song-detail",
+              "name": "Song details",
+              "type": "frame",
+              "w": "fill",
+              "layout": "column",
+              "gap": 4,
+              "children": [
+                {
+                  "id": "song-title",
+                  "name": "Open track",
+                  "type": "text",
+                  "text": "Quarry Floor ↗",
+                  "style": "entry"
+                },
+                {
+                  "id": "song-release",
+                  "name": "Release and duration",
+                  "type": "text",
+                  "text": "Fault Lines · 4:54",
+                  "style": "ui",
+                  "color": "$muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "directory",
+          "name": "Band and city directory",
+          "type": "frame",
+          "children": [
+            {
+              "id": "band-directory",
+              "name": "Band directory",
+              "type": "frame",
+              "children": [
+                {
+                  "id": "band-directory-header",
+                  "name": "Band archive heading",
+                  "type": "frame",
+                  "children": [
+                    {
+                      "id": "band-heading",
+                      "name": "Heading",
+                      "type": "text",
+                      "text": "Band archive",
+                      "style": "heading",
+                      "w": "fill"
+                    },
+                    {
+                      "id": "all-bands",
+                      "name": "Archive link",
+                      "type": "text",
+                      "text": "All bands ↗",
+                      "style": "ui",
+                      "color": "$rust"
+                    }
+                  ],
+                  "layout": "row",
+                  "align": "center",
+                  "w": "fill"
+                },
+                {
+                  "id": "band-rows",
+                  "name": "Band rows",
+                  "type": "frame",
+                  "children": [
+                    {
+                      "id": "basalt",
+                      "name": "Basalt Veil",
+                      "type": "instance",
+                      "component": "band",
+                      "overrides": {
+                        "band-name": {
+                          "text": "Basalt Veil"
+                        },
+                        "band-location": {
+                          "text": "Bengaluru · Progressive metal"
+                        }
+                      },
+                      "w": "fill"
+                    },
+                    {
+                      "id": "tidal",
+                      "name": "Tidal Static",
+                      "type": "instance",
+                      "component": "band",
+                      "overrides": {
+                        "band-name": {
+                          "text": "Tidal Static"
+                        },
+                        "band-location": {
+                          "text": "Kochi · Post-rock"
+                        }
+                      },
+                      "w": "fill"
+                    },
+                    {
+                      "id": "winter",
+                      "name": "Winter Gallows",
+                      "type": "instance",
+                      "component": "band",
+                      "overrides": {
+                        "band-name": {
+                          "text": "Winter Gallows"
+                        },
+                        "band-location": {
+                          "text": "Shillong · Doom metal"
+                        }
+                      },
+                      "w": "fill"
+                    }
+                  ],
+                  "layout": "column",
+                  "w": "fill"
+                }
+              ],
+              "layout": "column",
+              "w": "fill",
+              "gap": 24
+            },
+            {
+              "id": "cities",
+              "name": "City directory",
+              "type": "frame",
+              "children": [
+                {
+                  "id": "city-heading",
+                  "name": "Heading",
+                  "type": "text",
+                  "text": "Browse by city",
+                  "style": "heading"
+                },
+                {
+                  "id": "city-rows",
+                  "name": "City links",
+                  "type": "frame",
+                  "children": [
+                    {
+                      "id": "city-bengaluru",
+                      "name": "Bengaluru",
+                      "type": "instance",
+                      "component": "city",
+                      "overrides": {
+                        "city-label": {
+                          "text": "Bengaluru"
+                        }
+                      },
+                      "w": "fill"
+                    },
+                    {
+                      "id": "city-kochi",
+                      "name": "Kochi",
+                      "type": "instance",
+                      "component": "city",
+                      "overrides": {
+                        "city-label": {
+                          "text": "Kochi"
+                        }
+                      },
+                      "w": "fill"
+                    },
+                    {
+                      "id": "city-shillong",
+                      "name": "Shillong",
+                      "type": "instance",
+                      "component": "city",
+                      "overrides": {
+                        "city-label": {
+                          "text": "Shillong"
+                        }
+                      },
+                      "w": "fill"
+                    }
+                  ],
+                  "layout": "column",
+                  "w": "fill"
+                }
+              ],
+              "layout": "column",
+              "w": 400,
+              "gap": 24,
+              "padding": 24,
+              "fill": "$panel"
+            }
+          ],
+          "layout": "row",
+          "w": "fill",
+          "gap": 48,
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "home-tablet",
+      "name": "Home / Tablet",
+      "from": "home",
+      "x": 1540,
+      "y": 0,
+      "w": 834,
+      "h": "hug",
+      "padding": [
+        0,
+        32,
+        64
+      ],
+      "overrides": {
+        "hero": {
+          "gap": 24
+        },
+        "feature": {
+          "w": 400
+        },
+        "feature-art": {
+          "h": 288
+        },
+        "hero-title": {
+          "fontSize": 64
+        },
+        "directory": {
+          "gap": 24
+        },
+        "cities": {
+          "w": 280
+        },
+        "city-heading": {
+          "fontSize": 32
+        }
+      }
+    },
+    {
+      "id": "home-phone",
+      "name": "Home / Phone",
+      "from": "home",
+      "x": 2474,
+      "y": 0,
+      "w": 390,
+      "h": "hug",
+      "padding": [
+        0,
+        24,
+        48
+      ],
+      "grid": {
+        "columns": 4,
+        "margin": 24,
+        "gutter": 16
+      },
+      "overrides": {
+        "hero": {
+          "layout": "column",
+          "gap": 24,
+          "align": "stretch"
+        },
+        "feature": {
+          "w": "fill"
+        },
+        "feature-art": {
+          "h": 216
+        },
+        "hero-title": {
+          "fontSize": 58.4
+        },
+        "hero-description": {
+          "fontSize": 16
+        },
+        "directory": {
+          "layout": "column",
+          "gap": 32
+        },
+        "cities": {
+          "w": "fill"
+        },
+        "band-heading": {
+          "fontSize": 40
+        },
+        "city-heading": {
+          "fontSize": 36
+        },
+        "feature-caption": {
+          "padding": [
+            12,
+            16
+          ]
+        },
+        "masthead": {
+          "h": 64,
+          "gap": 16
+        },
+        "song": {
+          "layout": "column",
+          "align": "start",
+          "gap": 12
+        }
+      }
+    }
+  ]
+}

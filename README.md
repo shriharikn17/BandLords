@@ -20,6 +20,8 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 For a PostgreSQL-backed catalogue, set `DATABASE_URL` in `.env.local` and apply the SQL files in `db/migrations` in numeric order. If you already have the archive schema, apply any remaining migrations, including `002_gigs.sql` and `003_merch.sql` where needed. The schema starts with an empty catalogue. Only explicitly published records are returned. The API requires a database when started with `npm run start:api`. See [.env.example](.env.example) for the API and database settings.
 
+To publish the first real-band batch, apply `db/migrations/005_band_sources.sql` and then `db/seeds/001_indian_bands.sql`. The seed contains 20 band profiles with an editorial source link on each page. It is safe to rerun: existing profiles are not overwritten. Formation years without a clear source and all artwork are left blank. Releases, tracks, gigs, and merchandise are separate editorial batches.
+
 ```sh
 npm run typecheck
 npm test

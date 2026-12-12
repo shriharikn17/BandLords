@@ -3,7 +3,7 @@ import type { Band, Catalogue, Placement, Release, Track, TrackDetail } from "..
 import { postgresMerch } from "./merch";
 import { postgresGigs } from "./postgres-gigs";
 
-const bandColumns = "b.slug, b.name, b.city, b.region, b.genre, b.formed, b.biography, b.artwork";
+const bandColumns = 'b.slug, b.name, b.city, b.region, b.genre, b.formed, b.biography, b.artwork, b.source_url AS "sourceUrl"';
 const releaseColumns = "r.slug, r.title, r.format, r.year, r.artwork";
 const trackColumns = `t.slug, t.title, t.duration_seconds AS "durationSeconds",
   t.spotify_url AS "spotifyUrl", t.youtube_url AS "youtubeUrl"`;

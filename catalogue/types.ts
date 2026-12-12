@@ -10,6 +10,7 @@ export type Band = {
   formed: number | null;
   biography: string | null;
   artwork: string | null;
+  sourceUrl?: string | null;
 };
 
 export type Release = {

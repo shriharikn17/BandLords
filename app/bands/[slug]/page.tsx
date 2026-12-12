@@ -44,6 +44,7 @@ export default async function BandPage({ params }: Props) {
             <div><dt>Formed</dt><dd>{band.formed ?? "Unknown"}</dd></div>
           </dl>
           {band.biography && <p className="detail-copy">{band.biography}</p>}
+          {band.sourceUrl && <p className="detail-copy"><a className="inline-link" href={band.sourceUrl}>Profile source ↗</a></p>}
           <LibraryButton key={band.slug} entry={{ kind: "bands", slug: band.slug, title: band.name }} />
           <p className="detail-copy">
             <Link className="inline-link" href={{ pathname: "/gigs", query: { band: band.slug, history: "1" } }}>

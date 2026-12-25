@@ -10,20 +10,6 @@ async function request<T>(path: string): Promise<T | null> {
   return response.json() as Promise<T>;
 }
 
-async function getCatalogueResults<T>(path: string, filters: ArchiveFilters) {
-  const parameters = new URLSearchParams();
-  if (filters.q) parameters.set("q", filters.q);
-  if (filters.city) parameters.set("city", filters.city);
-  if (filters.region) parameters.set("region", filters.region);
-
-  const result = await request<T & { demo: boolean }>(`/api/${path}?${parameters}`);
-  if (!result) throw new Error("The catalogue endpoint is missing.");
-  return result;
-}
-
-export const getArchive = (filters: ArchiveFilters = {}) => getCatalogueResults<Archive>("archive", filters);
-export const getDiscovery = (filters: ArchiveFilters) => getCatalogueResults<Discovery>("discover", filters);
-
 async function getFiltered<T>(path: string, filters: Record<string, string | number | undefined>) {
   const parameters = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -34,6 +20,8 @@ async function getFiltered<T>(path: string, filters: Record<string, string | num
   return result;
 }
 
+export const getArchive = (filters: ArchiveFilters = {}) => getFiltered<Archive>("archive", filters);
+export const getDiscovery = (filters: ArchiveFilters) => getFiltered<Discovery>("discover", filters);
 export const getGigs = (filters: GigFilters = {}) => getFiltered<GigSchedule>("gigs", filters);
 export const getMerch = (filters: MerchFilters = {}) => getFiltered<MerchCatalogue>("merch", filters);
 
@@ -43,8 +31,11 @@ export async function getHome() {
   return result;
 }
 
-const getRecord = <T>(path: string, slug: string) =>
-  request<{ demo: boolean; record: T }>(`/api/${path}/${encodeURIComponent(slug)}`);
+function getRecord<T>(path: string, slug: string) {
+  // URL resolves dot segments before sending the request.
+  if (!slug || slug === "." || slug === "..") return Promise.resolve(null);
+  return request<{ demo: boolean; record: T }>(`/api/${path}/${encodeURIComponent(slug)}`);
+}
 
 export const getBand = (slug: string) => getRecord<BandDetail>("bands", slug);
 export const getRelease = (slug: string) => getRecord<ReleaseDetail>("releases", slug);

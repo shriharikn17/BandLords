@@ -1,10 +1,22 @@
 import { randomUUID } from "node:crypto";
+import { isLibrarySlug } from "../catalogue/browse";
 import { merchCategories } from "../catalogue/merch";
 import { gigLink, type GigDetail } from "../catalogue/gigs";
 import { listeningLink } from "../catalogue/metadata";
 import { identities, type Identity, type PreviewState } from "./model";
 
 export class PreviewError extends Error {}
+
+export function bandSlug(name: string) {
+  return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function publicationSlug(title: string, fallback: string) {
+  const suffix = `-${randomUUID().slice(0, 8)}`;
+  const prefix = bandSlug(title).slice(0, 120 - suffix.length).replace(/-$/, "");
+  return (prefix || fallback) + suffix;
+}
 
 function requireValue<T>(value: T, message: string): asserts value {
   if (!value) throw new PreviewError(message);
@@ -20,8 +32,6 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
     requireValue(value, `Enter ${label}.`);
     return value;
   };
-  const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const band = read("band");
   const id = read("id");
   const myBand = state.bands.find((item) => item.slug === band && item.manager === viewer.id);
@@ -64,8 +74,7 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
       const decision = read("decision");
       requireValue(decision === "Approved" || decision === "Declined", "Choose a review decision.");
       if (decision === "Approved") {
-        const slug = claim.band || claim.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const slug = claim.band || bandSlug(claim.name);
         requireValue(slug, "This band needs a usable URL slug.");
         requireValue(!state.bands.some((entry) => entry.slug === slug), "This band already has a manager.");
         requireValue(claim.band || (claim.city && claim.region && claim.genre), "A new band needs a city, state, and genre.");
@@ -96,7 +105,7 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
         youtubeUrl: listeningLink(read("youtube", 700), "youtube")
       };
       (state.releases ??= []).push({
-        band, record: { slug: `${slugify(title) || "release"}-${randomUUID().slice(0, 8)}`, title, format, year, artwork: null, bands: [], tracks: [track] }
+        band, record: { slug: publicationSlug(title, "release"), title, format, year, artwork: null, bands: [], tracks: [track] }
       });
       return "Release and track published.";
     }
@@ -112,7 +121,7 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
       const externalUrl = gigLink(link);
       requireValue(!link || externalUrl, "Use an HTTPS merchandise link.");
       (state.merch ??= []).push({
-        slug: `${slugify(title) || "merch"}-${randomUUID().slice(0, 8)}`, title, bandSlug: band, band: myBand.name,
+        slug: publicationSlug(title, "merch"), title, bandSlug: band, band: myBand.name,
         region: myBand.region, genre: myBand.genre, category, artwork: null, description: required("description", "a description", 1200),
         pricePaise: price ? Math.round(Number(price) * 100) : null, variants: read("variants", 300).split(",").map((item) => item.trim()).filter(Boolean),
         availability: externalUrl ? "Stock unconfirmed" : "Available", externalUrl
@@ -132,7 +141,7 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
       const ticketUrl = gigLink(ticket);
       requireValue(!ticket || ticketUrl, "Use an HTTPS ticket link.");
       const event: GigDetail = {
-        slug: `${slugify(title) || "gig"}-${randomUUID().slice(0, 8)}`, title, kind: "Show", startsAt: new Date(startsAt).toISOString(),
+        slug: publicationSlug(title, "gig"), title, kind: "Show", startsAt: new Date(startsAt).toISOString(),
         venue: required("venue", "a venue"), city: required("city", "a city"), region: required("region", "a state or territory"),
         genres: myBand.genre ? [myBand.genre] : [], status: "Scheduled", description: read("description", 1200), artwork: null,
         price: read("price") || null, ageRestriction: null, ticketUrl, sourceUrl, applicationDeadline: null,
@@ -143,7 +152,9 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
     }
     case "merch-status": {
       requireValue(myBand, "You can edit only listings for bands you manage.");
-      const item = state.merch?.find((entry) => entry.slug === id && entry.bandSlug === band);
+      const slug = data.get("id");
+      requireValue(typeof slug === "string" && isLibrarySlug(slug), "That listing is unavailable.");
+      const item = state.merch?.find((entry) => entry.slug === slug && entry.bandSlug === band);
       requireValue(item, "That listing is unavailable.");
       const status = read("status");
       requireValue(status === "Available" || status === "Sold out" || status === "Stock unconfirmed", "Choose an availability.");
@@ -152,7 +163,9 @@ export function editPreview(state: PreviewState, viewer: Identity, command: stri
     }
     case "gig-status": {
       requireValue(myBand, "You can edit only gigs for bands you manage.");
-      const item = state.gigs?.find((entry) => entry.slug === id && entry.lineup[0]?.slug === band);
+      const slug = data.get("id");
+      requireValue(typeof slug === "string" && isLibrarySlug(slug), "That gig is unavailable.");
+      const item = state.gigs?.find((entry) => entry.slug === slug && entry.lineup[0]?.slug === band);
       requireValue(item, "That gig is unavailable.");
       const status = read("status");
       requireValue(status === "Scheduled" || status === "Rescheduled" || status === "Postponed" || status === "Cancelled" || status === "Sold out", "Choose a gig status.");

@@ -1,7 +1,7 @@
-import { gigDay, type GigDetail } from "../catalogue/gigs";
-import type { Band, Catalogue } from "../catalogue/types";
+import { gigDay, type GigDetail, type GigFilters } from "../catalogue/gigs";
+import type { Band } from "../catalogue/types";
 
-export function demoGigs(bands: Band[]): Pick<Catalogue, "gigs" | "gig"> {
+export function demoGigs(bands: Band[]) {
   const [basalt, tidal, winter] = bands.map(({ name, slug }) => ({ name, slug }));
   const today = new Date(`${gigDay(new Date())}T18:30:00+05:30`);
   const eventTime = (days: number) => new Date(today.getTime() + days * 86_400_000).toISOString();
@@ -38,30 +38,28 @@ export function demoGigs(bands: Band[]): Pick<Catalogue, "gigs" | "gig"> {
       description: "A post-rock set from Tidal Static.", lineup: [tidal]
     }
   ];
-  const sorted = (values: string[]) => [...new Set(values)].sort();
+  return events;
+}
 
+export function listGigs(events: GigDetail[], filters: GigFilters) {
+  const { q, city, region, genre, band, from, to, history } = filters;
+  const sorted = (values: string[]) => [...new Set(values)].sort();
+  const currentDay = gigDay(new Date());
+  const term = q?.toLowerCase();
+  const gigs = events.filter((event) => {
+    const day = gigDay(event.startsAt);
+    return (history === "1" || (day >= currentDay && event.status !== "Cancelled"))
+      && (!term || event.title.toLowerCase().includes(term))
+      && (!city || city === event.city) && (!region || region === event.region)
+      && (!genre || event.genres.includes(genre)) && (!band || event.lineup.some((act) => act.slug === band))
+      && (!from || day >= from) && (!to || day <= to);
+  }).sort((left, right) => left.startsAt.localeCompare(right.startsAt))
+    .map(({ slug, title, kind, startsAt, venue, city, region, genres, status }) =>
+      ({ slug, title, kind, startsAt, venue, city, region, genres, status }));
   return {
-    async gigs({ q, city, region, genre, band, from, to, history }) {
-      const currentDay = gigDay(new Date());
-      const gigs = events.filter((event) => {
-        const day = gigDay(event.startsAt);
-        return (history === "1" || (day >= currentDay && event.status !== "Cancelled"))
-          && (!q || event.title.toLowerCase().includes(q.toLowerCase()))
-          && (!city || city === event.city) && (!region || region === event.region)
-          && (!genre || event.genres.includes(genre)) && (!band || event.lineup.some((act) => act.slug === band))
-          && (!from || day >= from) && (!to || day <= to);
-      }).sort((left, right) => left.startsAt.localeCompare(right.startsAt))
-        .map(({ slug, title, kind, startsAt, venue, city, region, genres, status }) =>
-          ({ slug, title, kind, startsAt, venue, city, region, genres, status }));
-      return {
-        gigs,
-        cities: sorted(events.flatMap((event) => event.city && (!region || event.region === region) ? [event.city] : [])),
-        regions: sorted(events.map((event) => event.region)),
-        genres: sorted(events.flatMap((event) => event.genres))
-      };
-    },
-    async gig(slug) {
-      return events.find((event) => event.slug === slug) ?? null;
-    }
+    gigs,
+    cities: sorted(events.flatMap((event) => event.city && (!region || event.region === region) ? [event.city] : [])),
+    regions: sorted(events.map((event) => event.region)),
+    genres: sorted(events.flatMap((event) => event.genres))
   };
 }

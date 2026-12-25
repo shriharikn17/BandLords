@@ -1,20 +1,13 @@
 import { listeningLink } from "../catalogue/metadata";
+import { dayNumber, gigDay } from "../catalogue/gigs";
 import type { Catalogue, Home } from "../catalogue/types";
-
-const indiaDate = new Intl.DateTimeFormat("en", {
-  timeZone: "Asia/Kolkata",
-  year: "numeric",
-  month: "numeric",
-  day: "numeric"
-});
 
 export async function buildHome(catalogue: Catalogue, demo: boolean, date = new Date()): Promise<Home> {
   const archive = await catalogue.archive({});
   const directory = { bands: archive.bands.slice(0, 4), cities: archive.cities.slice(0, 6) };
   if (!archive.bands.length) return { ...directory, featuredBand: null, featuredSong: null };
 
-  const parts = Object.fromEntries(indiaDate.formatToParts(date).map(({ type, value }) => [type, Number(value)]));
-  const day = Math.floor(Date.UTC(parts.year, parts.month - 1, parts.day) / 86_400_000);
+  const day = dayNumber(gigDay(date));
   const demoPicks = demo ? archive.bands.filter((band) => band.artwork) : [];
   const candidates = demoPicks.length ? demoPicks : archive.bands;
   const featuredBand = candidates[day % candidates.length];

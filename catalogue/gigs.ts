@@ -1,3 +1,5 @@
+import { readFilter } from "./filters";
+
 export type Gig = {
   slug: string;
   title: string;
@@ -46,18 +48,19 @@ const timeLabel = new Intl.DateTimeFormat("en-IN", {
 });
 
 export const gigDay = (value: string | Date) => dayKey.format(new Date(value));
+export const dayNumber = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 export const gigDateLabel = (value: string) => dateLabel.format(new Date(value));
 export const gigTimeLabel = (value: string) => timeLabel.format(new Date(value));
 
 export function readGigFilters(query: Record<string, unknown>): GigFilters {
-  const filter = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 120) || undefined : undefined;
   const day = (value: unknown) => {
     if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return;
     const parsed = new Date(`${value}T00:00:00Z`);
     if (Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value) return value;
   };
   return {
-    q: filter(query.q), city: filter(query.city), region: filter(query.region), genre: filter(query.genre), band: filter(query.band),
+    q: readFilter(query.q), city: readFilter(query.city), region: readFilter(query.region),
+    genre: readFilter(query.genre), band: readFilter(query.band),
     from: day(query.from), to: day(query.to), history: query.history === "1" ? "1" : undefined
   };
 }

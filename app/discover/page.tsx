@@ -6,7 +6,8 @@ import { Artwork, BandList, PreviewNotice, ReleaseList } from "../archive-ui";
 import { gigDateLabel } from "@/catalogue/gigs";
 import { genreGroups, sceneGroups } from "@/catalogue/browse";
 import { getPreview } from "../preview-ui";
-import { CatalogueFilters, readCatalogueFilters } from "../catalogue-filters";
+import { readCatalogueFilters } from "@/catalogue/filters";
+import { CatalogueFilters } from "../catalogue-filters";
 
 export const metadata: Metadata = { title: "Discover" };
 
@@ -16,13 +17,14 @@ export default async function DiscoverPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = readCatalogueFilters(await searchParams);
-  const { q, city, region } = filters;
+  const { q = "", city, region } = filters;
+  const term = q.toLowerCase();
   const [{ bands, releases, tracks, cities, regions, demo }, schedule, preview] = await Promise.all([
     getDiscovery(filters), q ? getGigs({ q, city, region }) : null, q ? getPreview() : null
   ]);
   const gigs = schedule?.gigs ?? [];
   const musicians = (preview?.state.profiles ?? []).filter((profile) => !region && (!city || profile.city === city)
-    && [profile.name, profile.instruments, profile.genres].some((value) => value.toLowerCase().includes(q.toLowerCase())));
+    && [profile.name, profile.instruments, profile.genres].some((value) => value.toLowerCase().includes(term)));
   const count = bands.length + releases.length + tracks.length + gigs.length + musicians.length;
   const scenes = sceneGroups(bands);
   const genres = genreGroups(bands);

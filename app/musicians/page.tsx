@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { readCatalogueFilters } from "@/catalogue/filters";
 import { AccessLink, Field, MutationForm, Notice, PageIntro, previewMetadata, previewPage, Select, type Search } from "../preview-ui";
 
 export const metadata = previewMetadata("Musicians");
@@ -10,8 +11,7 @@ export default async function MusiciansPage({ searchParams }: { searchParams: Se
   const managed = state.bands.filter(({ manager }) => manager === viewer?.id);
   const myListings = state.listings.filter(({ owner }) => owner === viewer?.id);
   const applications = state.applications.filter(({ applicant }) => applicant === viewer?.id);
-  const search = typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";
-  const city = typeof query.city === "string" ? query.city.trim().slice(0, 120) : "";
+  const { q: search = "", city = "" } = readCatalogueFilters(query);
   const term = search.toLowerCase();
   const listings = state.listings.filter((item) => !item.closed && (!city || item.city === city) && (!term ||
     [item.title, item.city, item.genre, item.details].some((field) => field.toLowerCase().includes(term))));

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { gigDay } from "@/catalogue/gigs";
 
 export function ProfileVisit({ slug }: { slug: string }) {
   useEffect(() => {
     try {
-      const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+      const date = gigDay(new Date());
       const key = `bandlords:visit:${slug}`;
       if (sessionStorage.getItem(key) === date) return;
       const tokenKey = "bandlords:visit-tab";

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getBand } from "@/catalogue/client";
 import { identities } from "@/preview/model";
-import { editPreview, PreviewError } from "@/preview/mutations";
+import { bandSlug, editPreview, PreviewError } from "@/preview/mutations";
 import { createSession, endSession, identityFor, previewCookie, previewEnabled, sessionAge } from "@/preview/session";
 import { readPreview, updatePreview } from "@/preview/store";
 
@@ -61,8 +61,7 @@ export async function mutatePreview(command: string, next: string, form: FormDat
         form.set("genre", record.record.genre);
       } else {
         const name = form.get("name");
-        const slug = typeof name === "string" && name.trim().toLowerCase().normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const slug = typeof name === "string" && bandSlug(name.trim());
         if (slug && await getBand(slug)) throw new PreviewError("This band already has a page. Open it to submit a claim.");
       }
     }

@@ -1,22 +1,15 @@
-import type { Archive } from "@/catalogue/types";
-
-type Query = Record<string, string | string[] | undefined>;
-
-export function readCatalogueFilters(query: Query) {
-  const read = (value: Query[string]) => typeof value === "string" ? value.trim().slice(0, 120) : "";
-  return { q: read(query.q), city: read(query.city), region: read(query.region) };
-}
+import type { Archive, ArchiveFilters } from "@/catalogue/types";
 
 export function CatalogueFilters({ action, filters, cities, regions, placeholder, label, submit }: {
   action: string;
-  filters: ReturnType<typeof readCatalogueFilters>;
+  filters: ArchiveFilters;
   cities: Archive["cities"];
   regions: Archive["regions"];
   placeholder: string;
   label: string;
   submit: string;
 }) {
-  const { q, city, region } = filters;
+  const { q = "", city = "", region = "" } = filters;
   const options = (items: string[], selected: string) =>
     selected && !items.includes(selected) ? [...items, selected] : items;
 

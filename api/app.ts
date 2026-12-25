@@ -3,8 +3,7 @@ import type { Catalogue } from "../catalogue/types";
 import { readGigFilters } from "../catalogue/gigs";
 import { readMerchFilters } from "../catalogue/merch";
 import { buildHome } from "./home";
-
-const filter = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 120) || undefined : undefined;
+import { readCatalogueFilters } from "../catalogue/filters";
 
 export function createApp(catalogue: Catalogue, demo: boolean) {
   const app = express();
@@ -16,13 +15,11 @@ export function createApp(catalogue: Catalogue, demo: boolean) {
     next();
   });
   app.get("/api/archive", async (request, response) => {
-    const { q, city, region } = request.query;
-    const archive = await catalogue.archive({ q: filter(q), city: filter(city), region: filter(region) });
+    const archive = await catalogue.archive(readCatalogueFilters(request.query));
     response.json({ demo, ...archive });
   });
   app.get("/api/discover", async (request, response) => {
-    const { q, city, region } = request.query;
-    const filters = { q: filter(q), city: filter(city), region: filter(region) };
+    const filters = readCatalogueFilters(request.query);
     const [archive, music] = await Promise.all([
       catalogue.archive(filters),
       filters.q ? catalogue.searchMusic({ ...filters, q: filters.q }) : { releases: [], tracks: [] }

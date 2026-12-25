@@ -1,5 +1,8 @@
 import type { Band } from "./types";
 
+// Older preview slugs include the full normalized title and a random suffix.
+export const isLibrarySlug = (slug: string) => /^[a-z0-9-]{1,512}$/.test(slug);
+
 export function browseSlug(value: string) {
   return value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

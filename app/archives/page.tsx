@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getArchive } from "@/catalogue/client";
 import { BandList, PreviewNotice } from "../archive-ui";
-import { CatalogueFilters, readCatalogueFilters } from "../catalogue-filters";
+import { readCatalogueFilters } from "@/catalogue/filters";
+import { CatalogueFilters } from "../catalogue-filters";
 
 export const metadata: Metadata = { title: "Band archive" };
 

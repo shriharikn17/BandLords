@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoCatalogue } from "../api/demo-catalogue";
+import { demoCatalogue, demoEvents } from "../api/demo-catalogue";
+import { listGigs } from "../api/demo-gigs";
+import { GET as gigSummary } from "../app/api/library/gigs/[slug]/route";
+import { GET as merchSummary } from "../app/api/library/merch/[slug]/route";
 import { identities, initialState, type Identity } from "../preview/model";
 import { editPreview } from "../preview/mutations";
 import { dailyRecommendation } from "../preview/recommendations";
@@ -30,6 +33,47 @@ test("only a moderator can approve a claim and a second manager cannot replace t
   assert.equal(state.bands.find(({ slug }) => slug === "tidal-static")?.manager, fan.id);
   editPreview(state, identity("musician"), "claim", form(request));
   assert.throws(() => editPreview(state, moderator, "review-claim", form({ id: state.claims[0].id, decision: "Approved" })), /already has a manager/);
+});
+
+test("long titles retain unique suffixes and older long slugs remain editable and readable", async (t) => {
+  const state = initialState();
+  const manager = identity("manager");
+  const band = "basalt-veil";
+  const title = "a".repeat(120);
+  editPreview(state, manager, "publish-gig", form({
+    band, title, date: "2030-01-01", time: "18:30", source: "https://example.com", venue: "Hall", city: "Kochi", region: "Kerala"
+  }));
+  editPreview(state, manager, "publish-merch", form({ band, title, category: "Pins", description: "Pin" }));
+  const gig = state.gigs![0];
+  const merch = state.merch![0];
+  for (const item of [gig, merch]) {
+    assert.match(item.slug, /^a{111}-[0-9a-f]{8}$/);
+    item.slug = title + item.slug.slice(-9);
+  }
+  editPreview(state, manager, "gig-status", form({ band, id: gig.slug, status: "Cancelled" }));
+  editPreview(state, manager, "merch-status", form({ band, id: merch.slug, status: "Sold out" }));
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    const record = [gig, merch].find((item) => url.pathname.endsWith("/" + item.slug));
+    return record ? Response.json({ record }) : new Response(null, { status: 404 });
+  });
+  const request = new Request("http://localhost/");
+  const summary = (slug: string) => ({ params: Promise.resolve({ slug }) });
+  assert.equal((await (await gigSummary(request, summary(gig.slug))).json()).status, "Cancelled");
+  assert.equal((await (await merchSummary(request, summary(merch.slug))).json()).availability, "Sold out");
+  assert.equal((await gigSummary(request, summary("../bad"))).status, 400);
+});
+
+test("the preview calendar filters and orders published gigs alongside demo gigs", () => {
+  const first = demoEvents[0];
+  const published = { ...first, slug: "published", startsAt: new Date().toISOString() };
+  const events = [...demoEvents, published];
+  const filters = { band: "basalt-veil", q: "AMPLIFIER" };
+  const { gigs } = listGigs(events, filters);
+  assert.deepEqual(gigs.map(({ slug }) => slug), ["published", first.slug]);
+  assert.equal("lineup" in gigs[0], false);
+  published.status = "Cancelled";
+  assert.deepEqual(listGigs(events, filters).gigs.map(({ slug }) => slug), [first.slug]);
+  assert.equal(listGigs(events, { ...filters, history: "1" }).gigs.length, 2);
 });
 
 test("recruitment consent is restricted to shortlisted participants", () => {

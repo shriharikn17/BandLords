@@ -1,6 +1,6 @@
 import type { Band, Catalogue, Placement, Release, Track } from "../catalogue/types";
 import { demoMerch } from "./merch";
-import { demoGigs } from "./demo-gigs";
+import { demoGigs, listGigs } from "./demo-gigs";
 
 const bands: Band[] = [
   {
@@ -35,8 +35,15 @@ const releaseTracks: Record<string, Placement[]> = {
   "after-the-fault": [{ ...tracks[0], disc: 1, position: 1 }]
 };
 
+export const demoEvents = demoGigs(bands);
+
 export const demoCatalogue: Catalogue = {
-  ...demoGigs(bands),
+  async gigs(filters) {
+    return listGigs(demoEvents, filters);
+  },
+  async gig(slug) {
+    return demoEvents.find((event) => event.slug === slug) ?? null;
+  },
   ...demoMerch,
   async archive({ q, city, region }) {
     const search = q?.toLowerCase();

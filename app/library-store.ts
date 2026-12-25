@@ -99,11 +99,7 @@ export function setLibraryEntry(entry: LibraryEntry, saved: boolean) {
 }
 
 export function setGigPlan(entry: LibraryEntry, plan: GigPlan | null) {
-  const entries = parseEntries(readSnapshot()).filter((item) => !sameEntry(item, entry));
-  if (plan) entries.unshift({ kind: "gigs", slug: entry.slug, title: entry.title, plan });
-  window.localStorage.setItem(storageKey, JSON.stringify(entries));
-  if (!plan) removeFromCollections(entry);
-  window.dispatchEvent(new Event(changeEvent));
+  setLibraryEntry({ kind: "gigs", slug: entry.slug, title: entry.title, plan: plan ?? undefined }, plan !== null);
 }
 
 function removeFromCollections(entry: LibraryEntry) {

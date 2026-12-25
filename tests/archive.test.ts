@@ -4,6 +4,9 @@ import { after, before, test } from "node:test";
 import { createApp } from "../api/app";
 import { demoCatalogue } from "../api/demo-catalogue";
 import { buildHome } from "../api/home";
+import { getBand, getGig, getMerch } from "../catalogue/client";
+import { readCatalogueFilters } from "../catalogue/filters";
+import { readMerchFilters } from "../catalogue/merch";
 import { listeningLink } from "../catalogue/metadata";
 import { genreGroups, sceneGroups } from "../catalogue/browse";
 import { gigDay, gigLink, type GigDetail, type GigSchedule } from "../catalogue/gigs";
@@ -32,6 +35,24 @@ test("a region and text query can narrow the public archive", async () => {
   const archive = await result.json() as Archive;
   assert.deepEqual(archive.bands.map(({ slug }) => slug), ["basalt-veil"]);
   assert.deepEqual(archive.cities, ["Bengaluru"]);
+});
+
+test("catalogue filters ignore repeated values, cap text and preserve a zero price", async (t) => {
+  assert.deepEqual(readCatalogueFilters({ q: " " + "x".repeat(121), city: ["Kochi"], region: "  " }), {
+    q: "x".repeat(120), city: undefined, region: undefined
+  });
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    assert.equal(url.search, "?max=0");
+    return Response.json({ demo: true, items: [] });
+  });
+  await getMerch(readMerchFilters({ max: "0", genre: " " }));
+});
+
+test("dot segments never reach the catalogue API", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  assert.equal(await getBand(".."), null);
+  assert.equal(await getGig("."), null);
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test("Home links the demo daily picks to the archive and flags them as fictional", async () => {

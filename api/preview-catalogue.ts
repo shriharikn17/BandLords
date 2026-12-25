@@ -1,7 +1,7 @@
-import { gigDay, type Gig } from "../catalogue/gigs";
 import type { Band, Catalogue } from "../catalogue/types";
 import { readPreview } from "../preview/store";
-import { demoCatalogue } from "./demo-catalogue";
+import { demoCatalogue, demoEvents } from "./demo-catalogue";
+import { listGigs } from "./demo-gigs";
 import { listMerch } from "./merch";
 
 function publicBand(band: ReturnType<typeof readPreview>["bands"][number]): Band {
@@ -65,25 +65,7 @@ export const previewCatalogue: Catalogue = {
     };
   },
   async gigs(filters) {
-    const original = await demoCatalogue.gigs(filters);
-    const { q, band, city, region, genre, from, to, history } = filters;
-    const published = readPreview().gigs ?? [];
-    const today = gigDay(new Date());
-    const extra: Gig[] = published.filter((event) => {
-      const day = gigDay(event.startsAt);
-      return (history || (day >= today && event.status !== "Cancelled"))
-        && (!q || event.title.toLowerCase().includes(q.toLowerCase()))
-        && (!band || event.lineup.some(({ slug }) => slug === band))
-        && (!city || event.city === city) && (!region || event.region === region)
-        && (!genre || event.genres.includes(genre)) && (!from || day >= from) && (!to || day <= to);
-    }).map(({ slug, title, kind, startsAt, venue, city, region, genres, status }) =>
-      ({ slug, title, kind, startsAt, venue, city, region, genres, status }));
-    return {
-      gigs: [...original.gigs, ...extra].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-      cities: merge(original.cities, published.flatMap((event) => event.city && (!region || event.region === region) ? [event.city] : [])),
-      regions: merge(original.regions, published.map((event) => event.region)),
-      genres: merge(original.genres, published.flatMap((event) => event.genres))
-    };
+    return listGigs([...demoEvents, ...(readPreview().gigs ?? [])], filters);
   },
   async gig(slug) {
     return readPreview().gigs?.find((event) => event.slug === slug) ?? demoCatalogue.gig(slug);

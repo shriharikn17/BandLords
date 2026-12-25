@@ -1,5 +1,5 @@
 import type { Band } from "../catalogue/types";
-import { gigDay } from "../catalogue/gigs";
+import { dayNumber, gigDay } from "../catalogue/gigs";
 import type { Preferences } from "./model";
 
 export function dailyRecommendation(bands: Band[], preferences: Preferences, day = gigDay(new Date())) {
@@ -17,8 +17,7 @@ export function dailyRecommendation(bands: Band[], preferences: Preferences, day
   if (!candidates.length) return null;
   const best = Math.max(...candidates.map(({ score }) => score));
   const ties = candidates.filter(({ score }) => score === best).sort((left, right) => left.band.slug.localeCompare(right.band.slug));
-  const index = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
-  const pick = ties[index % ties.length];
+  const pick = ties[dayNumber(day) % ties.length];
   return {
     band: pick.band,
     reason: pick.artistMatch ? "One of your favourite bands" : pick.cityMatch ? `From your scene in ${pick.band.city}`

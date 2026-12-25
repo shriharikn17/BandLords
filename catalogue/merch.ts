@@ -1,3 +1,5 @@
+import { readFilter } from "./filters";
+
 export const merchCategories = ["Apparel", "Patches", "Pins", "Physical music", "Posters", "Collectibles"] as const;
 
 export type MerchItem = {
@@ -25,11 +27,10 @@ export type MerchCatalogue = {
 };
 
 export function readMerchFilters(query: Record<string, unknown>): MerchFilters {
-  const field = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 120) || undefined : undefined;
-  const max = field(query.max);
+  const max = readFilter(query.max);
   return {
-    band: field(query.band), region: field(query.region), genre: field(query.genre),
-    category: field(query.category), max: max && /^\d{1,6}$/.test(max) ? Number(max) : undefined
+    band: readFilter(query.band), region: readFilter(query.region), genre: readFilter(query.genre),
+    category: readFilter(query.category), max: max && /^\d{1,6}$/.test(max) ? Number(max) : undefined
   };
 }
 

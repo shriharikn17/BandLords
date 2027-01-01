@@ -213,9 +213,14 @@ Avoid duplicate exploration across subagents.
 - Use isolated branches or worktrees for significant implementation.
 - Keep changes scoped to the approved task.
 - Review the complete diff before completion.
-- Create logical commits when authorized.
-- Never merge, push, force-push or discard user changes without authorization.
-- Never commit secrets, credentials or private configuration.
+- Commit verified implementation milestones locally in logical commits.
+- Push approved feature branches to GitHub.
+- Create a pull request for each completed implementation task.
+- Include test evidence and known limitations in every pull request.
+- Never push directly to main.
+- Obtain explicit approval before merging.
+- Never force-push or discard user changes without authorization.
+- Never commit secrets, credentials, private configuration or private product documents.
 
 ## 9. Database and security
 

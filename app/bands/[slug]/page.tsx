@@ -5,9 +5,7 @@ import { cache } from "react";
 import { getBand } from "@/catalogue/client";
 import { browseSlug } from "@/catalogue/browse";
 import { ArchiveBack, Artwork, PreviewNotice, ReleaseList } from "../../archive-ui";
-import { ProfileVisit } from "../../profile-visit";
 import { LibraryButton } from "../../library-button";
-import { getPreview } from "../../preview-ui";
 
 const loadBand = cache(getBand);
 type Props = { params: Promise<{ slug: string }> };
@@ -26,13 +24,11 @@ export default async function BandPage({ params }: Props) {
   const entry = await loadBand((await params).slug);
   if (!entry) notFound();
   const { record: band, demo } = entry;
-  const revisions = demo ? (await getPreview())?.state.revisions?.filter((item) => item.band === band.slug) ?? [] : [];
 
   return (
     <>
       <ArchiveBack />
       <PreviewNotice demo={demo} />
-      {demo && <ProfileVisit slug={band.slug} />}
       <section className="detail-hero">
         <Artwork src={band.artwork} title={band.name} className="detail-art" />
         <div>
@@ -50,9 +46,6 @@ export default async function BandPage({ params }: Props) {
             <Link className="inline-link" href={{ pathname: "/gigs", query: { band: band.slug, history: "1" } }}>
               Upcoming gigs and past appearances
             </Link>
-            {" · "}<Link className="inline-link" href={{ pathname: "/merch", query: { band: band.slug } }}>Merch</Link>
-            {demo && !band.claimed && <>{" · "}<Link className="inline-link" href={{ pathname: "/host-your-band", query: { band: band.slug } }}>Claim this band</Link></>}
-            {demo && <>{" · "}<Link className="inline-link" href={{ pathname: "/contribute", query: { record: band.slug } }}>Suggest a correction</Link></>}
           </p>
         </div>
       </section>
@@ -70,17 +63,6 @@ export default async function BandPage({ params }: Props) {
         <h2 id="band-trivia">Trivia</h2>
         <ul className="archive-list">{band.trivia.map((item) => <li className="workspace-row" key={item.id}>
           <p>{item.fact}</p><p><a className="inline-link" href={item.sourceUrl}>Source ↗</a></p>
-        </li>)}</ul>
-      </section>}
-      {revisions.length > 0 && <section className="browse-section" aria-labelledby="band-revisions">
-        <h2 id="band-revisions">Revision history</h2>
-        <ul className="archive-list">{revisions.map((revision) => <li className="workspace-row" key={revision.id}>
-          <p className="workspace-meta"><time dateTime={revision.reviewedAt}>
-            {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(revision.reviewedAt))}
-          </time></p>
-          <p>Biography updated. Previous text</p>
-          <p className="workspace-text">{revision.previous || "No biography was listed."}</p>
-          <p><a className="inline-link" href={revision.source}>Source ↗</a></p>
         </li>)}</ul>
       </section>}
     </>

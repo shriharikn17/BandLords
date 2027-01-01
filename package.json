@@ -11,7 +11,8 @@
     "start": "next start",
     "start:api": "tsx api/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:integration": "node --import tsx --test tests/phase1-routes.integration.ts"
   },
   "engines": {
     "node": ">=22.13.0"

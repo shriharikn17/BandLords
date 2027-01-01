@@ -22,7 +22,7 @@ export function Artwork({ src, title, className = "" }: {
 }
 
 export function ArchiveBack() {
-  return <Link className="back-link" href="/archives">← Band archive</Link>;
+  return <Link className="back-link" href="/explore">← Explore</Link>;
 }
 
 export function BandList({ bands }: { bands: Band[] }) {

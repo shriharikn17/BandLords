@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { getArchive, getHome } from "@/catalogue/client";
+import { getHome } from "@/catalogue/client";
 import { formatDuration } from "@/catalogue/metadata";
 import { PreviewNotice } from "./archive-ui";
-import { getPreview } from "./preview-ui";
-import { dailyRecommendation } from "@/preview/recommendations";
 import "./home.css";
 
 const waveform = [16, 68, 104, 104, 68, 16, 48, 52, 32, 16, 16, 36, 72, 92, 76, 24, 60, 96, 96, 64, 24, 24, 24, 24, 36, 40, 72, 82, 80, 36];
@@ -11,9 +9,7 @@ const samplePhotos = ["/home/tile-1.webp", "/home/tile-2.webp", "/home/tile-3.we
 const genres = ["Punk", "Metal", "Indie rock", "Doom", "Hardcore", "Shoegaze", "Progressive", "Blues rock"];
 
 export default async function Page() {
-  const [{ demo, bands, cities, featuredBand, featuredSong }, preview] = await Promise.all([getHome(), getPreview()]);
-  const preferences = preview?.viewer ? preview.state.preferences[preview.viewer.id] : undefined;
-  const recommendation = preferences ? dailyRecommendation((await getArchive()).bands, preferences) : null;
+  const { demo, bands, cities, featuredBand, featuredSong } = await getHome();
   const dailyHref = featuredSong
     ? `/tracks/${featuredSong.track.slug}`
     : featuredBand ? `/bands/${featuredBand.slug}` : "#discover";
@@ -31,7 +27,7 @@ export default async function Page() {
             <p className="record-tagline">Where bands get found.</p>
             <p className="record-lede">Discover Indian rock and metal, explore band discographies and find your next favourite.</p>
             <div className="record-actions">
-              <Link className="record-button record-button-red" href="/archives">Browse bands <span aria-hidden="true">→</span></Link>
+              <Link className="record-button record-button-red" href="/explore">Browse bands <span aria-hidden="true">→</span></Link>
               <Link className="record-button record-button-outline" href={dailyHref}>Daily picks <span aria-hidden="true">→</span></Link>
             </div>
             <nav className="record-audiences" aria-label="Explore by audience">
@@ -73,29 +69,19 @@ export default async function Page() {
         </div>
         <nav className="record-strip" aria-label="Quick links">
           <Link href="/">BandLords</Link>
-          <Link href="/discover">Discover</Link>
-          <Link href="/archives">Band archive</Link>
-          <Link href="/merch">Merch</Link>
+          <Link href="/explore">Explore</Link>
+          <Link href="/gigs">Gigs</Link>
+          <Link href="/library">Library</Link>
           <a href="#cities">Browse by city</a>
           <a href="#genres">Find your sound <span aria-hidden="true">↗</span></a>
         </nav>
       </section>
 
-      {preview && <section className="record-inner record-personal" aria-labelledby="personal-title">
-        <h2 id="personal-title">{recommendation ? "Picked for you" : "Make it yours"}</h2>
-        {recommendation ? <>
-          <Link className="inline-link" href={`/bands/${recommendation.band.slug}`}>{recommendation.band.name}</Link>
-          <p>{recommendation.reason} · {recommendation.band.genre}</p>
-        </> : <p>Choose a scene and favourite genres to get a daily band pick.</p>}
-        <Link className="record-button record-button-outline" href={preview.viewer ? "/settings" : "/account?next=/settings"}>
-          {preferences ? "Edit preferences" : "Set up your taste"}
-        </Link>
-      </section>}
       <section className="record-manifesto" aria-labelledby="manifesto-title">
         <div className="record-inner">
           <h2 id="manifesto-title">Be heard<br />before the<br /><span>doors open.</span></h2>
           <div className="record-manifesto-links">
-            <Link href="/archives">
+            <Link href="/explore">
               <span>01</span><div><h3>Find a band</h3><p>Search the archive by name, genre or city.</p></div><span aria-hidden="true">↗</span>
             </Link>
             <Link href={dailyHref}>
@@ -120,10 +106,10 @@ export default async function Page() {
       <section className="record-discover record-inner" id="discover" aria-labelledby="discover-title">
         <div className="record-section-head">
           <h2 id="discover-title">On repeat.</h2>
-          <Link className="record-button record-button-outline" href="/discover">Browse all <span aria-hidden="true">→</span></Link>
+          <Link className="record-button record-button-outline" href="/explore">Browse all <span aria-hidden="true">→</span></Link>
         </div>
         <PreviewNotice demo={demo} />
-        <form action="/discover" method="get" className="record-search" role="search">
+        <form action="/explore" method="get" className="record-search" role="search">
           <label className="sr-only" htmlFor="home-search">Band, release, track, or genre</label>
           <input id="home-search" type="search" name="q" placeholder="Band, release, track, or genre" maxLength={120} />
           <button type="submit" className="record-button record-button-red">Search <span aria-hidden="true">→</span></button>
@@ -155,7 +141,7 @@ export default async function Page() {
             <ul>
               {cities.map((city) => (
                 <li key={city}>
-                  <Link href={{ pathname: "/discover", query: { city } }}>
+                  <Link href={{ pathname: "/explore", query: { city } }}>
                     <span>{city}</span><span aria-hidden="true">↗</span>
                   </Link>
                 </li>
@@ -174,7 +160,7 @@ export default async function Page() {
         <section id="for-bands" aria-labelledby="band-title">
           <h2 id="band-title">For<br />bands.</h2>
           <p>Band pages bring a group’s music, origin and discography together in the archive.</p>
-          <Link className="record-button record-button-light" href={featuredBand ? `/bands/${featuredBand.slug}` : "/archives"}>Explore a band page <span aria-hidden="true">→</span></Link>
+          <Link className="record-button record-button-light" href={featuredBand ? `/bands/${featuredBand.slug}` : "/explore"}>Explore a band page <span aria-hidden="true">→</span></Link>
         </section>
       </div>
 
@@ -183,7 +169,7 @@ export default async function Page() {
         <ul>
           {genres.map((genre) => (
             <li key={genre}>
-              <Link href={{ pathname: "/discover", query: { q: genre } }}>{genre}</Link>
+              <Link href={{ pathname: "/explore", query: { q: genre } }}>{genre}</Link>
             </li>
           ))}
         </ul>
@@ -192,7 +178,7 @@ export default async function Page() {
       <section className="record-closing" aria-labelledby="closing-title">
         <div className="record-inner">
           <h2 id="closing-title">Your next<br />favourite.</h2>
-          <Link className="record-button record-button-black" href="/archives">Find a band <span aria-hidden="true">→</span></Link>
+          <Link className="record-button record-button-black" href="/explore">Find a band <span aria-hidden="true">→</span></Link>
         </div>
         <img src="/home/closing.webp" alt="" width="1440" height="960" loading="lazy" />
       </section>

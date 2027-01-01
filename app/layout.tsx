@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
-import { previewEnabled } from "@/preview/session";
 import "./globals.css";
 import { PrimaryNav } from "./primary-nav";
 
@@ -34,7 +33,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
         <header className="site-header">
           <div className="shell flex min-h-16 items-center justify-between gap-4 sm:min-h-18">
             <Link className="wordmark" href="/">Band<span>Lords</span></Link>
-            <PrimaryNav preview={previewEnabled()} />
+            <PrimaryNav />
           </div>
         </header>
         <main id="main" className="shell py-8 sm:py-12" tabIndex={-1}>{children}</main>

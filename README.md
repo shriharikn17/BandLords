@@ -1,15 +1,30 @@
 # BandLords
 
-BandLords is an Indian rock and metal archive and discovery project. See [the planning index](planning/README.md) for the approved release scope and roadmap.
+BandLords is an Indian rock and metal discovery and archive project. The **Master PRD v2.0** is the authoritative product specification. The [planning index](planning/README.md) is historical. See [DECISIONS.md](DECISIONS.md) for approved scope and [HANDOFF.md](HANDOFF.md) for current progress.
 
-## Run the first archive slice
+## Available today
+
+- Guests can search bands, releases, tracks and gigs at `/explore` and filter by city or region. Both `/discover` and `/archives` redirect there with HTTP 307 and retain the query string.
+- Band, release and track pages show catalogue details and credits. Track pages can link to external listening providers. The scene and genre directories group published bands.
+- The `/gigs` calendar lists events by date. Gig pages show the lineup, status and source information, with official ticket links when available.
+- `/library` stores followed bands, saved music, gig plans and collections in the current browser. Saved gigs refresh their status and schedule. Existing merchandise titles remain readable without listing links.
+
+Preview identities, musician profiles, community workflows and merchandise are deferred. The public API no longer serves `/api/merch` or `/api/merch/:slug`. External consumer compatibility is unresolved.
+
+## Planned work
+
+The Phase 1 specification includes reviewed sound matches, Gateway Tracks, inline lineup listening, verified show information, editorial features, private Passport saves with optional account sync, submissions and administrative review. These require separate implementation and validation. The current catalogue uses publication flags and the demo contains fictional records.
+
+## Local development
+
+Use Node.js 22.13 or newer. With `DATABASE_URL` unset in your environment and `.env.local`, start the demo.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:3000/` for the homepage or `/archives` to browse the full catalogue. The Express API listens at `http://127.0.0.1:4000`. The development command uses fictional, non-indexable records when `DATABASE_URL` is unset. The demo contains no listening links. Its Fault Lines cover is original generated artwork depicting a basalt monolith in a misty Western Ghats quarry, created with the built-in image tool.
+Open `http://127.0.0.1:3000/explore`. Express listens on `http://127.0.0.1:4000`. The local demo reads fictional catalogue data and uses `.bandlords-local/preview.sqlite`. Its Fault Lines cover is original generated artwork.
 
 <details>
 <summary>Demo artwork prompt</summary>
@@ -18,9 +33,9 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 </details>
 
-For a PostgreSQL-backed catalogue, set `DATABASE_URL` in `.env.local` and apply the SQL files in `db/migrations` in numeric order. If you already have the archive schema, apply any remaining migrations, including `002_gigs.sql` and `003_merch.sql` where needed. The schema starts with an empty catalogue. Only explicitly published records are returned. The API requires a database when started with `npm run start:api`. See [.env.example](.env.example) for the API and database settings.
+For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations.
 
-To publish the first real-band batch, apply `db/migrations/005_band_sources.sql` and then `db/seeds/001_indian_bands.sql`. The seed contains 20 band profiles with an editorial source link on each page. It is safe to rerun: existing profiles are not overwritten. Formation years without a clear source and all artwork are left blank. Releases, tracks, gigs, and merchandise are separate editorial batches.
+## Verification
 
 ```sh
 npm run typecheck
@@ -28,20 +43,12 @@ npm test
 npm run build
 ```
 
-Open `/gigs` for the calendar and `/library` for followed bands and saved music and gigs. The demo shows fictional events. On a gig page, mark Interested or Going. Library displays the current gig status and schedule, including for cancelled gigs. Library entries are stored in the current browser. Accounts, personalised picks, claims, authoring, and catalogue seeding follow the [implementation roadmap](planning/implementation-roadmap.md).
+Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage. For the complete HTTP suite, start the demo in another terminal and run
 
-The `/scenes` and `/genres` directories group published bands and link to upcoming gigs. City and genre links on band pages open the matching directory pages.
+```sh
+BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:3000 npm run test:integration
+```
 
-## Try the local workflows
+The command fails if the URL is missing or the fixture is unavailable. To check the production build, run `npm run dev:api` and `npm run start` in separate terminals with `DATABASE_URL` unset, then repeat the integration command.
 
-Open **More → Account** and choose a fictional identity. Preferences affect the daily recommendation on Home. Use **Host Your Band** to submit a request and the **Demo moderator** to review it. The **Demo band manager** starts with Basalt Veil and can update its biography and lineup, publish releases, gigs and merch, and grant Band HQ access. **Musicians** includes a sample listing for testing applications, shortlisting, and mutual contact exchange.
-
-The workflow demo uses the ignored `.bandlords-local/preview.sqlite` file and is enabled in Next.js development without `DATABASE_URL`. Use fictional contact details. Production email and Google sign-in, production storage for these workflows, and live catalogue seeding remain separate launch work. The public archive, gigs, and merch have PostgreSQL catalogue implementations.
-
-Fans can propose a band biography correction from its public page. A moderator can approve it with the source attached. The public page then shows the approved biography and its previous version in revision history.
-
-Fans can also submit a sourced band fact through Contribute. Approved facts appear in the band page’s Trivia section with a link to their source. Apply `004_trivia.sql` to an existing PostgreSQL catalogue before using the trivia table.
-
-Wishlist entries in Library refresh their current title, listed price, availability, and destination from the catalogue. Withdrawn listings remain removable from Library.
-
-Library collections let fans name a group of saved bands, releases, tracks, gigs, or merch. Removing a saved item also removes it from its collections. Collections use the same browser storage as Library.
+For hydrated Library coverage, run the Playwright MCP `browser_run_code_unsafe` tool with `filename` set to `tests/legacy-library.browser.js` relative to the repository root. It uses the demo at `http://127.0.0.1:3000` by default. For a different port, pass the file's async function to the same tool with the fixture origin as its second argument. The test seeds and closes an isolated browser context.

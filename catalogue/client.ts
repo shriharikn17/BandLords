@@ -33,7 +33,7 @@ export async function getHome() {
 
 function getRecord<T>(path: string, slug: string) {
   // URL resolves dot segments before sending the request.
-  if (!slug || slug === "." || slug === "..") return Promise.resolve(null);
+  if (!slug || slug === "." || slug === ".." || slug.includes("\0")) return Promise.resolve(null);
   return request<{ demo: boolean; record: T }>(`/api/${path}/${encodeURIComponent(slug)}`);
 }
 

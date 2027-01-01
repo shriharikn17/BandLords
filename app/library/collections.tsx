@@ -74,9 +74,13 @@ function CollectionCard({ collection, entries, saved, update, remove }: {
     {collection.items.length > 0 && <ul className="archive-list">
       {collection.items.map((key) => {
         const entry = saved.get(key);
-        return entry ? <li key={key}><Link className="entry-row" href={`/${entry.kind}/${encodeURIComponent(entry.slug)}`}>
+        if (!entry) return null;
+        if (entry.kind === "merch") {
+          return <li key={key}><span className="entry-row"><span className="entry-title">{entry.title}</span></span></li>;
+        }
+        return <li key={key}><Link className="entry-row" href={`/${entry.kind}/${encodeURIComponent(entry.slug)}`}>
           <span className="entry-title">{entry.title}</span><span aria-hidden="true" className="entry-arrow">↗</span>
-        </Link></li> : null;
+        </Link></li>;
       })}
     </ul>}
     <details><summary>Edit collection</summary>

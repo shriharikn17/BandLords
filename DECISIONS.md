@@ -1,0 +1,17 @@
+# BandLords v2
+
+## Phase 1, Task 1
+
+Approved scope is the public route contract. Keep Next.js, Express, PostgreSQL and pg. Preserve records, identities, history, public detail URLs and browser saves. No migrations, new dependencies or visual redesign.
+
+Use /explore for discovery with q, city and region. Redirect /archives and /discover temporarily. Retain the scene and genre directories, gigs and Library. Keep preview workflows and merchandise outside public routing. Preserve existing merchandise titles in Library and collections. Keep gig plans readable until the separate Library work.
+
+Tasks 2–10 require separate approval.
+
+## Task 1 closeout
+
+Master PRD v2.0 governs product scope. The current Library remains the compatibility surface for existing browser data. The 307 redirects preserve query parameters and legacy public detail URLs.
+
+**Unresolved external API compatibility risk.** Express removed GET /api/merch and GET /api/merch/:slug. The Next.js merchandise summary endpoint is also unavailable. Both Express fixture modes returned 404 for the removed routes. No external consumer inventory is available. Confirm consumers and agree on a transition before deployment if any depend on these endpoints.
+
+The required HTTP suite now runs separately with an explicit fixture URL and fails without it. A Playwright MCP test exercises hydrated Library and collection rendering. The favicon uses the existing wordmark crown.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { demoCatalogue, demoEvents } from "../api/demo-catalogue";
 import { listGigs } from "../api/demo-gigs";
 import { GET as gigSummary } from "../app/api/library/gigs/[slug]/route";
-import { GET as merchSummary } from "../app/api/library/merch/[slug]/route";
+import { GET as merchSummary } from "../app/api/library/_merch/[slug]/route";
 import { identities, initialState, type Identity } from "../preview/model";
 import { editPreview } from "../preview/mutations";
 import { dailyRecommendation } from "../preview/recommendations";

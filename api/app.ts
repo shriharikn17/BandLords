@@ -1,7 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import type { Catalogue } from "../catalogue/types";
 import { readGigFilters } from "../catalogue/gigs";
-import { readMerchFilters } from "../catalogue/merch";
 import { buildHome } from "./home";
 import { readCatalogueFilters } from "../catalogue/filters";
 
@@ -41,14 +40,8 @@ export function createApp(catalogue: Catalogue, demo: boolean) {
     response.json({ demo, ...schedule });
   });
 
-  app.get("/api/merch", async (request, response) => {
-    const merch = await catalogue.merch(readMerchFilters(request.query));
-    response.json({ demo, ...merch });
-  });
-
   const resources = [
-    ["bands", catalogue.band], ["releases", catalogue.release], ["tracks", catalogue.track], ["gigs", catalogue.gig],
-    ["merch", catalogue.merchItem]
+    ["bands", catalogue.band], ["releases", catalogue.release], ["tracks", catalogue.track], ["gigs", catalogue.gig]
   ] as const;
   for (const [path, load] of resources) {
     app.get(`/api/${path}/:slug`, async (request, response) => {

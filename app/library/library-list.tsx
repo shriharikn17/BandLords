@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { libraryKinds, setLibraryEntry, useLibrary, type LibraryEntry } from "../library-store";
 import { GigSummary } from "./gig-summary";
-import { MerchSummary } from "./merch-summary";
 
 export function LibraryList() {
   const entries = useLibrary();
@@ -22,7 +21,7 @@ export function LibraryList() {
   if (entries === null) return <p className="muted">Loading your library…</p>;
   if (entries.length === 0) return <>
     <p className="empty-state">Your library is empty. Follow a band or save music and gigs to find them here.</p>
-    <Link className="action" href="/discover">Discover music</Link>
+    <Link className="action" href="/explore">Explore music</Link>
   </>;
 
   return (
@@ -38,14 +37,17 @@ export function LibraryList() {
             <ul className="archive-list">
               {group.map((entry) => (
                 <li className="library-row" key={entry.slug}>
-                  <Link className="entry-row" href={`/${kind}/${encodeURIComponent(entry.slug)}`}>
-                    <span className="entry-primary">
-                      {kind !== "merch" && <span className="entry-title">{entry.title}</span>}
-                      {kind === "gigs" && <GigSummary slug={entry.slug} plan={entry.plan} />}
-                      {kind === "merch" && <MerchSummary slug={entry.slug} />}
-                    </span>
-                    <span aria-hidden="true" className="entry-arrow">↗</span>
-                  </Link>
+                  {kind === "merch" ? (
+                    <span className="entry-row"><span className="entry-title">{entry.title}</span></span>
+                  ) : (
+                    <Link className="entry-row" href={`/${kind}/${encodeURIComponent(entry.slug)}`}>
+                      <span className="entry-primary">
+                        <span className="entry-title">{entry.title}</span>
+                        {kind === "gigs" && <GigSummary slug={entry.slug} plan={entry.plan} />}
+                      </span>
+                      <span aria-hidden="true" className="entry-arrow">↗</span>
+                    </Link>
+                  )}
                   <button className="library-button" type="button" onClick={() => remove(entry)}
                     aria-label={`${kind === "bands" ? "Unfollow" : "Remove"} ${entry.title}`}>
                     {kind === "bands" ? "Unfollow" : "Remove"}

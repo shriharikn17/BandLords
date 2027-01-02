@@ -33,6 +33,18 @@ for (const width of [360, 1280]) {
     await page.goto(origin + "/");
     await page.getByRole("searchbox").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.getByRole("link", { name: "Avial", exact: true }).press("Enter");
+    const track = page.getByRole("link", { name: /Mahabali/ });
+    await track.waitFor({ timeout: 5000 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.equal(await page.locator("iframe").count(), 0);
+    assert.deepEqual(requests, []);
+    await page.route("https://motherjane.bandcamp.com/track/mahabali", route => route.fulfill({ body: "Track page" }));
+    await track.press("Enter");
+    await page.waitForURL("https://motherjane.bandcamp.com/track/mahabali");
+    await page.goBack();
+    await track.waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("bandlords:heard")), null);
     await page.goto(origin + "/explore");
     await page.getByRole("link", { name: "Fixture Artist" }).press("Enter");
     await page.getByText("For fans of Fixture Artist", { exact: true }).waitFor();

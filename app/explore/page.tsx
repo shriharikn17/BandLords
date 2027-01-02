@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { referenceLinks } from "@/catalogue/reference-links";
 import { getDiscovery, getGigs } from "@/catalogue/client";
 import { formatDuration, referenceArtists } from "@/catalogue/metadata";
 import { Artwork, BandList, PreviewNotice, References, ReleaseList } from "../archive-ui";
@@ -23,7 +24,10 @@ export default async function ExplorePage({
     getDiscovery(filters), q && !reference ? getGigs({ q, city, region }) : null
   ]);
   const gigs = schedule?.gigs ?? [];
-  const count = bands.length + releases.length + tracks.length + gigs.length;
+  const external = !city && !region && !q
+    ? referenceLinks.find(item => item.artist.toLowerCase() === reference?.toLowerCase())?.tracks ?? []
+    : [];
+  const count = bands.length + releases.length + tracks.length + gigs.length + external.length;
   const scenes = sceneGroups(bands);
   const genres = genreGroups(bands);
 
@@ -46,12 +50,23 @@ export default async function ExplorePage({
         {!reference && !q && !city && !region && <References names={referenceArtists(bands)} />}
         {reference && <p className="detail-copy">For fans of {reference}</p>}
         <div className="result-bar">
-          <p>{count} {q ? (count === 1 ? "result" : "results") : (count === 1 ? "band" : "bands")}</p>
+          <p>{count} {q || external.length ? (count === 1 ? "result" : "results") : (count === 1 ? "band" : "bands")}</p>
           {(q || city || region || reference) && <Link href="/explore">Clear filters</Link>}
         </div>
         {count === 0 && <p className="empty-state">{q || city || region || reference
           ? "No matches. Try a different search or clear the location."
           : "No bands have been published yet."}</p>}
+        {external.length > 0 && <section className="result-group" aria-labelledby="external-tracks">
+          <h2 id="external-tracks">Tracks on Bandcamp</h2>
+          <ul className="archive-list">
+            {external.map(track => <li className="workspace-row" key={track.url}>
+              <a className="inline-link entry-title" href={track.url} referrerPolicy="no-referrer">
+                {track.title} ↗
+              </a>
+              <p>{track.reason}</p>
+            </li>)}
+          </ul>
+        </section>}
         {bands.length > 0 && <section className="result-group" aria-labelledby="band-results">
           <h2 id="band-results">Bands</h2>
           <BandList bands={bands} discover />

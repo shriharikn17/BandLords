@@ -56,6 +56,27 @@ test("related bands use reviewed reasons and Spotify offers a manual cue", async
   assert.doesNotMatch(sparse.body, /Play on YouTube/);
 });
 
+test("the six editorial matches link straight to their Bandcamp track pages", async () => {
+  const home = await request("/");
+  const explore = await request("/explore");
+  const pairs = [
+    ["Avial", "motherjane/mahabali", "eettillam/kalapam-chaos"],
+    ["Bloodywood", "dymbur/u-tirot-sing-feat-desmond-rimaki-sunn", "mokshtheband/shiv-tandav-stotram"],
+    ["Kryptos", "againstevil/speedbreaker", "awakeningrecordscn/necromancers"]
+  ];
+  for (const [reference, ...tracks] of pairs) {
+    const path = "/explore?reference=" + reference;
+    assert.ok(home.body.includes(path));
+    assert.ok(explore.body.includes(path));
+    const result = await request(path);
+    const links = [...result.body.matchAll(/href="(https:\/\/[^"]+\.bandcamp\.com\/track\/[^"]+)"/g)];
+    assert.deepEqual(links.map(match => match[1]), tracks.map(track => "https://" + track.replace("/", ".bandcamp.com/track/")));
+    assert.doesNotMatch(result.body, /<iframe|Play on YouTube|Mark as Heard|No matches/);
+    const filtered = await request(path + "&city=Kochi");
+    assert.doesNotMatch(filtered.body, /bandcamp.com/);
+  }
+});
+
 test("reference links respect location and stale revisions cannot start a player", async () => {
   const result = await request("/explore?reference=Fixture%20Artist&city=Bangalore");
   assert.match(result.body, /Fixture rhythm/);

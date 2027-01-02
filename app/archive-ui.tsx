@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { referenceLinks } from "@/catalogue/reference-links";
 import { GatewayPlayer } from "./gateway-player";
 import { LibraryButton } from "./library-button";
 import type { Band, Release } from "@/catalogue/types";
@@ -28,10 +29,10 @@ export function ArchiveBack() {
 }
 
 export function References({ names }: { names: string[] }) {
-  if (!names.length) return null;
+  const artists = new Set([...referenceLinks.map(item => item.artist), ...names]);
   return <div className="workspace-actions">
     <strong>For fans of</strong>
-    {names.map(reference => <Link className="inline-link" key={reference}
+    {[...artists].map(reference => <Link className="inline-link" key={reference}
       href={{ pathname: "/explore", query: { reference } }}>{reference}</Link>)}
   </div>;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getBand, getGigs } from "@/catalogue/client";
-import { gigDateLabel, gigDay, gigTimeLabel, readGigFilters, type Gig } from "@/catalogue/gigs";
+import { gigDateLabel, gigDate, gigTimeLabel, readGigFilters, scheduled, type Gig } from "@/catalogue/gigs";
 import { PreviewNotice } from "../archive-ui";
 import "./gigs.css";
 
@@ -12,7 +12,8 @@ export default async function GigsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const filters = readGigFilters(await searchParams);
+  const query = await searchParams;
+  const filters = readGigFilters(query);
   const { q, city, region, genre, band, from, to, history } = filters;
   const invalidRange = from && to && from > to;
   const [schedule, artist] = await Promise.all([
@@ -21,7 +22,7 @@ export default async function GigsPage({
   ]);
   const days = new Map<string, Gig[]>();
   for (const gig of invalidRange ? [] : schedule.gigs) {
-    const date = gigDay(gig.startsAt);
+    const date = gigDate(gig);
     const events = days.get(date);
     if (events) events.push(gig);
     else days.set(date, [gig]);
@@ -59,23 +60,25 @@ export default async function GigsPage({
             </select>
           </label>
           <label>
-            <span>Genre</span>
-            <select name="genre" defaultValue={genre ?? ""}>
-              <option value="">All genres</option>
-              {options(schedule.genres, genre).map((item) => <option key={item}>{item}</option>)}
+            <span>When</span>
+            <select name="when" defaultValue={query.when === "today" || query.when === "weekend" ? query.when : ""}>
+              <option value="">Any date</option>
+              <option value="today">Today</option>
+              <option value="weekend">This weekend</option>
             </select>
           </label>
+          {genre && <input type="hidden" name="genre" value={genre} />}
           <label>
             <span>From date</span>
-            <input type="date" name="from" defaultValue={from} />
+            <input type="date" name="from" defaultValue={query.when ? "" : from} />
           </label>
           <label>
             <span>To date</span>
-            <input type="date" name="to" defaultValue={to} />
+            <input type="date" name="to" defaultValue={query.when ? "" : to} />
           </label>
           <label className="gig-history">
             <input type="checkbox" name="history" value="1" defaultChecked={history === "1"} />
-            <span>Include past and cancelled gigs</span>
+            <span>Include past, postponed and cancelled gigs</span>
           </label>
           <button className="action" type="submit">Filter gigs</button>
         </form>
@@ -85,20 +88,24 @@ export default async function GigsPage({
         </div>
         {invalidRange && <p className="empty-state">Choose a to date on or after the from date.</p>}
         {!invalidRange && days.size === 0 && <p className="empty-state">
-          {filtered ? "No gigs match these filters." : "No upcoming gigs are listed yet."}
+          {filtered ? "No gigs match these filters." : "No upcoming gigs are listed yet."}{" "}
+          <Link className="inline-link" href="/gigs">All India</Link>{" · "}
+          <Link className="inline-link" href="/submit?kind=gig">Tip a gig</Link>
         </p>}
         {Array.from(days, ([day, gigs]) => (
           <section className="gig-day" key={day} aria-labelledby={`day-${day}`}>
-            <h2 id={`day-${day}`}><time dateTime={day}>{gigDateLabel(gigs[0].startsAt)}</time></h2>
+            <h2 id={`day-${day}`}><time dateTime={day}>{gigDateLabel(day)}</time></h2>
             <ul className="archive-list">
               {gigs.map((gig) => (
                 <li key={gig.slug}>
                   <Link className="entry-row" href={`/gigs/${encodeURIComponent(gig.slug)}`}>
-                    <time className="gig-time" dateTime={gig.startsAt}>{gigTimeLabel(gig.startsAt)}</time>
+                    {gig.startsAt && <time className="gig-time" dateTime={gig.startsAt}>{gigTimeLabel(gig.startsAt)} IST</time>}
                     <span className="entry-primary">
                       <span className="entry-title">{gig.title}</span>
                       <span className="muted">{[gig.venue, gig.city, gig.region].filter(Boolean).join(", ")}</span>
                       <span className="gig-summary">{gig.kind} · {gig.genres.join(" / ") || "Genre unlisted"}</span>
+                      {gig.sales === "Sold out" && scheduled(gig) && <span className="gig-status">Sold out</span>}
+                      {gig.dispute && <span className="gig-status">Details disputed</span>}
                       {gig.status !== "Scheduled" && <span className="gig-status">{gig.status}</span>}
                     </span>
                     <span aria-hidden="true" className="entry-arrow">↗</span>

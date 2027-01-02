@@ -14,6 +14,19 @@ const gateways: Record<string, Gateway> = {
 
 const fixture: Catalogue = {
   ...previewCatalogue,
+  async gig(slug) {
+    const gig = await previewCatalogue.gig(slug);
+    if (!gig || !["amplifier-night", "highland-heavy", "low-end-social"].includes(slug)) return gig;
+    const sourceUrl = "https://in.bookmyshow.com/events/fixture/et123";
+    return {
+      ...gig, revision: "1", checkedAt: new Date().toISOString(), sales: "Available", order: "Poster",
+      sourceUrl, ticketUrl: sourceUrl, organiser: "Fixture organiser", admission: "Paid", price: "₹500",
+      ...(slug === "amplifier-night" ? {
+        lineup: [...gig.lineup.map(act => ({ ...act, gateway: gateways[act.slug!] })),
+          { name: "Opening act", slug: null }, { name: "Guest act", slug: null }]
+      } : { localDate: gig.startsAt!.slice(0, 10), startsAt: null })
+    };
+  },
   async archive(filters) {
     const result = await previewCatalogue.archive(filters);
     return { ...result, bands: result.bands.map(band => ({ ...band, gateway: gateways[band.slug] })) };

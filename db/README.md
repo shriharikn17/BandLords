@@ -51,6 +51,14 @@ The view selects one current, credited, published default per band, preferring Y
 
 Before real use, confirm provider terms and privacy consent, record rights evidence and check actual mobile and desktop playback with authorised recordings. The [reference notes](references.md) document metadata leads only. The [YouTube API](https://developers.google.com/youtube/iframe_api_reference) and [developer policies](https://developers.google.com/youtube/terms/developer-policies) govern the embedded player.
 
+## Task 5 · Verified gigs
+
+Rehearse [009](migrations/009_gigs.sql) after 008 in a disposable database. Original timestamps, prices and credits remain in place. The guide requires an explicit review. Legacy detail URLs still resolve. Check older consumers before introducing nullable starts or new states. New gig tips have a null target and remain private in the existing inbox.
+
+For a reviewed bill, lock the gig row and edit venue and credited slots in the same transaction as the new revision. Supply the expected previous revision ID, or null for the first review. Record the local date, confirmed start if known, organiser, source, reviewer, check time, admission and independent schedule and sales states. The trigger snapshots the bill and location. A conflicting revision fails. Recheck the source before retrying. Use performance order only with confirmation. A verified end or explicit completion closes the show.
+
+Confirm the exact BookMyShow or SkillBox event URL manually. Record unresolved conflicts in the dispute field. Recheck weekly and within 72 hours of the show. Missing, disputed, stale or stopped sales suppress ticket actions. The ticket route checks the current revision again. The lineup uses published Gateway defaults. See the [pilot ledger](gig-pilot.md).
+
 ## Deployment prerequisites
 
 The repository has no deployment ledger. Obtain the server version, applied migration checksums, schema and constraints, publication counts, orphan and collision checks, source coverage, external consumers and backup/restore evidence from the operator. Compare with the actual database before a rollout. The rehearsal does not establish those facts for a deployed system.

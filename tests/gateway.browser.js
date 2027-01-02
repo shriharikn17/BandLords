@@ -144,3 +144,46 @@ test("denied storage falls back to session-only saves and manual seek", async t 
   await page.getByRole("button", { name: "Create collection" }).press("Enter");
   await page.getByRole("heading", { name: "Session picks" }).waitFor({ timeout: 3000 });
 });
+
+test("four credited acts, explicit Next and independent entry at 360px", async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 }, isMobile: true });
+  await page.route("https://**/*", route => route.request().url() === "https://www.youtube.com/iframe_api"
+    ? route.fulfill({ body: sdk, contentType: "text/javascript" }) : route.abort());
+  await page.goto(origin + "/gigs/amplifier-night");
+  const bill = page.getByRole("list", { name: "Lineup" });
+  await page.getByText("2 of 4 playable").waitFor({ timeout: 5000 });
+  assert.equal(await bill.getByRole("listitem").count(), 4);
+  assert.equal(await bill.getByRole("link").count(), 2);
+  assert.equal(await page.locator("iframe").count(), 0);
+  await page.getByRole("button", { name: "Save show" }).press("Enter");
+  await page.getByRole("button", { name: "Remove saved show" }).waitFor();
+  await page.getByRole("button", { name: "Play on YouTube" }).press("Enter");
+  await page.locator("iframe").waitFor();
+  assert.ok(await page.getByRole("link", { name: "Official tickets" }).isVisible());
+  await page.getByRole("button", { name: "Next" }).press("Enter");
+  await page.getByText("Gateway Track · Tidal · Live").waitFor();
+  assert.equal(await page.locator("iframe").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole("button", { name: "Play on YouTube" }).press("Enter");
+  await page.locator("iframe").waitFor();
+  assert.equal(await page.evaluate(() => window.options.playerVars.autoplay), 0);
+});
+
+test("a saved show reflects changes without rewriting a legacy plan", async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const saved = JSON.stringify([{ kind: "gigs", slug: "low-end-social", title: "Low End Social", plan: "Going" }]);
+  await page.addInitScript(value => localStorage.setItem("bandlords:library", value), saved);
+  await page.goto(origin + "/library");
+  await page.getByText(/Saved · Cancelled/).waitFor({ timeout: 5000 });
+  assert.equal(await page.getByText(/Going/).count(), 0);
+  await page.route("**/api/library/gigs/low-end-social", route => route.fulfill({ json: {
+    localDate: "2027-01-10", startsAt: null, status: "Rescheduled", sales: "Sold out", city: "Delhi"
+  }}));
+  await page.reload();
+  await page.getByText(/Saved · Rescheduled · Sold out/).waitFor({ timeout: 5000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("bandlords:library")), saved);
+});

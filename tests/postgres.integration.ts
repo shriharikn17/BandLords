@@ -311,12 +311,72 @@ test("Disposable PostgreSQL migration contract", async t => {
       const { checkCuration } = await import("./curation.integration");
       await checkCuration(child, legacy);
     });
+    await t.test("009 preserves legacy records and gates sales through reviewed revisions", async () => {
+      const migration = sql("db/migrations/009_gigs.sql");
+      const legacyGig = await legacy.query("SELECT * FROM gigs");
+      for (const pool of [fresh, legacy]) {
+        await pool.query(migration);
+        await pool.query(migration);
+      }
+      assert.deepEqual((await legacy.query("SELECT * FROM gigs")).rows, legacyGig.rows);
+      const { submit } = await import("../curator/service");
+      const tip = new URLSearchParams({ kind: "gig", date: "2027-01-09", city: "Delhi",
+        event: "Fixture bill", source: "https://example.org/event" });
+      await assert.rejects(submit(legacy, new URLSearchParams({ ...Object.fromEntries(tip), date: "2027-02-30" })));
+      const receipt = await submit(legacy, tip);
+      assert.equal((await legacy.query("SELECT target_id FROM curation.submissions WHERE receipt=$1", [receipt])).rows[0].target_id, null);
+      assert.equal((await old.gig("old-bill"))?.lineup[1].name, "Iron Tide Original");
+      assert.equal((await old.gigs({ history: "1" })).gigs.length, 0);
+      await legacy.query("UPDATE gigs SET starts_at=NULL WHERE slug='old-bill'");
+      const revise = (status: string, sales: string, days: number) => legacy.query(`
+        INSERT INTO curation.gig_revisions
+          (gig_id, previous_id, local_date, status, sales, source_url, ticket_url, reviewer, organiser, admission)
+        SELECT id, (SELECT max(id) FROM curation.gig_revisions WHERE gig_id=gigs.id),
+          (now() AT TIME ZONE 'Asia/Kolkata')::date + $3::int, $1, $2,
+          'https://in.bookmyshow.com/events/example/et123', 'https://in.bookmyshow.com/events/example/et123',
+          'private reviewer', 'Fixture organiser', 'Paid' FROM gigs WHERE slug='old-bill'`, [status, sales, days]);
+      await legacy.query(`
+        INSERT INTO gig_lineup(gig_id,position,name,band_id)
+        SELECT g.id, 3, 'Guest credit', b.id FROM gigs g CROSS JOIN bands b WHERE b.slug='hollow-sky'
+        UNION ALL SELECT id, 4, 'Unlisted guest', NULL FROM gigs`);
+      await revise("Scheduled", "Sold out", 5);
+      const sold = await old.gig("old-bill");
+      assert.equal(sold?.startsAt, null);
+      assert.deepEqual(sold?.lineup.map(act => act.slug), [null, "iron-tide", "hollow-sky", null]);
+      await legacy.query("UPDATE gig_lineup SET name='Corrected credit' WHERE position=3");
+      assert.equal((await old.gig("old-bill"))?.lineup[2].name, "Guest credit");
+      assert.equal(sold?.sales, "Sold out");
+      assert.equal(sold?.ticketUrl, null);
+      assert.equal((await old.gigs({ band: "iron-tide" })).gigs.length, 1);
+      await assert.rejects(legacy.query(`
+        INSERT INTO curation.gig_revisions
+          (gig_id, local_date, status, sales, source_url, reviewer, organiser, admission)
+        SELECT gig_id, local_date, status, sales, source_url, reviewer, organiser, admission
+        FROM curation.gig_revisions`), { code: "23514" });
+      await revise("Postponed", "Sold out", 5);
+      assert.equal((await old.gigs({})).gigs.length, 0);
+      assert.equal((await old.gig("old-bill"))?.ticketUrl, null);
+      await revise("Rescheduled", "Available", 9);
+      const updated = await old.gig("old-bill");
+      assert.equal(updated?.previousDate, sold?.localDate);
+      assert.equal(updated?.lineup[2].name, "Corrected credit");
+      assert.ok(updated?.ticketUrl);
+      assert.doesNotMatch(JSON.stringify(updated), /private reviewer/);
+      await revise("Cancelled", "Available", 9);
+      assert.equal((await old.gig("old-bill"))?.ticketUrl, null);
+      assert.equal((await old.gigs({})).gigs.length, 0);
+      assert.equal((await old.gigs({ history: "1" })).gigs.length, 1);
+      assert.equal((await legacy.query("SELECT * FROM curation.gig_revisions")).rowCount, 4);
+      await assert.rejects(legacy.query("DELETE FROM curation.gig_revisions"), { code: "23514" });
+      await legacy.query(migration);
+      assert.equal((await old.gig("old-bill"))?.status, "Cancelled");
+    });
     await t.test("007 backup restores audit, private reports, review history and publication safeguards", async () => {
       await admin.query("CREATE DATABASE recovered");
       const recovered = connect("recovered");
       run("pg_dump", [...connection, "-Fc", "-f", backup, "legacy"]);
       run("pg_restore", [...connection, "--exit-on-error", "--single-transaction", "-d", "recovered", backup]);
-      for (const table of ["curation.audit", "curation.submissions", "recording_reviews", "catalogue_tracks", "curation.gateway_tracks"]) {
+      for (const table of ["curation.audit", "curation.submissions", "recording_reviews", "catalogue_tracks", "curation.gateway_tracks", "curation.gig_revisions"]) {
         const query = `SELECT * FROM ${table} ORDER BY 1`;
         assert.deepEqual((await recovered.query(query)).rows, (await legacy.query(query)).rows);
       }

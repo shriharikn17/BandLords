@@ -1,18 +1,22 @@
 # Task 2 — migration contract
 
-Branch codex/phase1-migration-contract in .worktrees/task2, based on df3f9d1f5b48f634af2acf42421947fbbfe9c4a5. The local uncommitted Task 1 handoff remains in the main checkout. Read AGENTS.md, DECISIONS.md and db/README.md before resuming. The approved plan is in the original checkout under docs/superpowers/plans/2027-01-01-bandlords-phase-1.md, lines 75–84 and 112–121.
+[PR #2](https://github.com/shriharikn17/BandLords/pull/2) is at the approval checkpoint. Worktree .worktrees/task2 on codex/phase1-migration-contract, based on df3f9d1. The original proof is bed12c1. Use git log -1 for the closeout commit. The main checkout retains its uncommitted Task 1 handoff. The two untracked Markdown copies in this worktree are outside the PR.
 
-The proposed migration is db/migrations/006_identity_review.sql. It reserves historical and canonical band slugs, requires explicit scene evidence and keeps unverified sources outside playable_recordings. No changes to public readers. The PostgreSQL fixture and rollback checks live in tests/fixtures/legacy-catalogue.sql, tests/postgres.integration.ts and tests/migration-rollback.ts.
+Read AGENTS.md, DECISIONS.md and db/README.md before resuming. The original local Phase 1 plan records the rehearsal in Task 2. Codebase Memory project Bandlords-task2 was refreshed. Verify SQL directly.
 
-## Evidence
+## Closeout
 
-- npm run test:postgres passed 9 tests with PostgreSQL 17.7 on a private Unix socket. Fresh, legacy and restored databases were disposable. The original 18 fixture rows, two split credits, four placements, historical gig credit, unlinked opener and bigint identities survived replay. Old reader and Express responses matched. The seeded catalogue retained 20 profiles. No imported source was automatically playable. A separate canonical rename retained the old slug through band_routes.
-- A pg_dump backup restored successfully. Forced SQL failure and disconnection rolled back the migration. Repeated backfills preserved candidate counts and explicit reviews. No deployment was accessed.
-- npm run typecheck and npm run build passed. npm test passed 31 tests. npm run test:integration passed 40 HTTP cases each with development and production-mode fixture servers. No skipped tests. Servers stopped.
-- Codebase Memory indexed the active worktree as Bandlords-task2. Verify SQL and tests directly.
+Migration 006 rejects blank aliases, preserves slug ownership during concurrent writes and prevents cue reassignment. The disposable test suite now checks both outcomes of a competing rename and a lock timeout during migration. It compares the original snapshot only after PostgreSQL releases the migration lock. Public readers and the application stack are unchanged.
 
-- Independent review identified a possible transfer of evidence to a different URL. The added regression reproduced it, and the migration now prevents updates to review identity fields. The canonical rename and conflict tests also passed. Final review identified whitespace-only evidence, reviewer and version fields. Regression checks now reject tabs and newlines without meaningful text.
+The independent reviewers found blank aliases and mutable reviewed cues. Both new assertions failed against bed12c1, then passed after the fixes. The final reviewer flagged the lack of a history-preserving cue correction path. See db/README.md. The PR records the three simplification passes and their tradeoffs.
 
-## Approval checkpoint
+## Verification
 
-Await review of the mapping and separate approval before Task 3. M0 operator inventory, real backup verification, external API consumers and sanitized deployment evidence are pending. Do not apply migrations to production or deploy. The removed merchandise endpoints remain an unresolved compatibility risk.
+- npm run test:postgres on PostgreSQL 17.7 passed 10 tests, zero skipped. Fresh and legacy replay added zero duplicate rows. The 20 seeded profiles and 18 legacy rows survived, including large IDs, split credits, placements and historical gig data. Old readers and Express responses matched. No candidate became playable automatically.
+- Backup restore passed. A blocked foreign key, a forced statement error and a disconnected session each left the legacy schema and rows intact.
+- npm test passed 31 tests. BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:4314 npm run test:integration passed 40 tests with the development demo. The same command on port 4313 passed 40 with next start and the Express fixture. Zero skipped. Servers stopped.
+- npm run typecheck, npm run build and git diff --check passed. No UI behavior changed, so browser checks were outside the closeout.
+
+## Next action
+
+Await approval for PR #2 and separate authorization for Task 3. Operator inventory, mapping sign-off, external API consumers and deployed backup recovery remain unverified. No production SQL, merge or deployment.

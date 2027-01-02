@@ -33,7 +33,7 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 </details>
 
-For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations. For the disposable PostgreSQL rehearsal, see the [migration contract](db/README.md) and run `npm run test:postgres` with PostgreSQL binaries on PATH.
+For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations.
 
 ## Verification
 
@@ -43,7 +43,11 @@ npm test
 npm run build
 ```
 
-Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage. For the complete HTTP suite, start the demo in another terminal and run
+Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage.
+
+Run `npm run test:postgres` for the disposable migration rehearsal. See the [migration contract](db/README.md) for PostgreSQL prerequisites and recovery checks.
+
+For the complete HTTP suite, start the demo in another terminal and run
 
 ```sh
 BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:3000 npm run test:integration

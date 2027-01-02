@@ -176,7 +176,15 @@ Do not spawn subagents for trivial tasks.
 
 ## 7. Context and token management
 
-Use Codebase Memory MCP for structural codebase knowledge.
+### Token efficiency
+
+- Keep user-facing output extremely concise. Skip routine narration, reproduced diffs and repeated requirements. Ask questions only when genuinely blocked.
+- Limit final reports to about 100 words unless critical findings need more detail. Report only completion status, significant changes, test results, blockers, commit hash and PR URL.
+- Use relevant skills, especially Ponytail, and MCPs whenever beneficial. Prefer targeted Codebase Memory queries over repeated repository scans.
+- Keep subagent instructions and reports concise. Update relevant documentation continuously as work progresses.
+- Never trade correctness, security or verification for token savings.
+
+### Project context
 
 Use native Codex context compaction for conversation context.
 
@@ -190,7 +198,7 @@ Maintain only the necessary persistent project memory:
 - DECISIONS.md: approved architectural and product decisions.
 - HANDOFF.md: current implementation state and continuation checkpoint.
 
-Update affected documentation at meaningful milestones and whenever behavior changes. Keep decisions in DECISIONS.md, operational guidance in the relevant README and progress in HANDOFF.md. Preserve the history of approved plans and avoid duplicating explanations.
+Keep decisions in DECISIONS.md, operational guidance in the relevant README and progress in HANDOFF.md. Preserve the history of approved plans and avoid duplicating explanations.
 
 Update HANDOFF.md before anticipated compaction and before ending a session.
 
@@ -285,7 +293,7 @@ Before completing an approved task:
 4. Resolve blocking review findings.
 5. Obtain independent review and run regression tests before requesting PR approval.
 6. Update affected documentation and record the verification evidence.
-7. Report remaining limitations, risks and the recommended next task.
+7. Report results and blockers under the token-efficiency policy in section 7.
 
 Stop at the approval checkpoint.
 

@@ -6,7 +6,9 @@ Local Node 22.14 and PostgreSQL 17.7 passed type checking, 31 unit tests, 10 Pos
 
 [PR #3](https://github.com/shriharikn17/BandLords/pull/3) passed [CI on 91f51e7](https://github.com/shriharikn17/BandLords/actions/runs/53275870926) in 51 seconds on Node 22.23.5 and PostgreSQL 16.16. Both jobs passed all 122 tests with zero skips. Independent review found no blockers and prompted an explicit Node 22.13 minimum.
 
-Verify the [latest run](https://github.com/shriharikn17/BandLords/pull/3/checks) against the PR head and stop for approval. Task 3 awaits separate authorization.
+The [reviewed workflow run](https://github.com/shriharikn17/BandLords/actions/runs/53276071436) on `e047904` passed all 122 tests with zero skips in 5m 19s. Ubuntu package downloads dominated the Chromium installation. The reviewer cleared the workflow.
+
+Branch protection is configured. The latest commit adds the permanent token policy in AGENTS.md §7. Check the [PR results](https://github.com/shriharikn17/BandLords/pull/3/checks) against the head and await merge approval. After an approved merge, verify the main push run. Task 3 awaits separate authorization.
 
 # Task 2 — migration contract
 

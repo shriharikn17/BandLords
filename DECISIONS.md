@@ -15,3 +15,11 @@ Master PRD v2.0 governs product scope. The current Library remains the compatibi
 **Unresolved external API compatibility risk.** Express removed GET /api/merch and GET /api/merch/:slug. The Next.js merchandise summary endpoint is also unavailable. Both Express fixture modes returned 404 for the removed routes. No external consumer inventory is available. Confirm consumers and agree on a transition before deployment if any depend on these endpoints.
 
 The required HTTP suite now runs separately with an explicit fixture URL and fails without it. A Playwright MCP test exercises hydrated Library and collection rendering. The favicon uses the existing wordmark crown.
+
+## Phase 1, Task 2
+
+Keep PostgreSQL, pg, numbered SQL and Express. Rehearse additive identities and review safeguards in disposable databases only. The [migration contract](db/README.md) records the proposed mapping and operator checks. No production change, new public endpoint or curator workflow is authorized by this proof.
+
+Preserve legacy IDs and canonical URLs. Use direct ID reservations for aliases, explicit reviewed affiliations and source reviews bound to a specific recording version. Leave legacy event state and browser storage intact. Deployment inventory, mapping sign-off and production approval remain pending.
+
+Keep the shared slug namespace and write lock so a concurrent rename cannot take another band's alias. Separate candidates from reviews so importing a provider link never grants playback eligibility. Bind the reviewed cue to its evidence. Preserve the original review when a cue needs correction.

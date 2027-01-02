@@ -122,7 +122,9 @@ Never fabricate tool calls or successful results.
 
 ## 5. Skill selection
 
-Discover available skills and apply them according to the task.
+Discover installed skills and read the relevant instructions before use. Select skills by task, not by name alone.
+
+For substantial tasks, use Ponytail in three passes. Review architecture and compatibility, simplify the implementation, then check maintenance and documentation. Record the problem, proposed change, benefit, risk and verification for each proposal. Retain safeguards unless the replacement preserves their guarantees.
 
 - Brainstorming: ambiguous requirements and architectural exploration.
 - GrillMe: challenging important product decisions.
@@ -164,7 +166,7 @@ Establish failing tests before implementing new behavior when following TDD.
 
 Wait for prerequisite tasks before dispatching dependent work.
 
-Require concise reports containing findings, file references, changes and actual verification results.
+Give agents only the context they need. Require concise findings, file references and actual verification results.
 
 Close completed subagents and avoid retaining unnecessary transcripts.
 
@@ -188,7 +190,9 @@ Maintain only the necessary persistent project memory:
 - DECISIONS.md: approved architectural and product decisions.
 - HANDOFF.md: current implementation state and continuation checkpoint.
 
-Update HANDOFF.md after significant milestones, before anticipated compaction and before ending a session.
+Update affected documentation at meaningful milestones and whenever behavior changes. Keep decisions in DECISIONS.md, operational guidance in the relevant README and progress in HANDOFF.md. Preserve the history of approved plans and avoid duplicating explanations.
+
+Update HANDOFF.md before anticipated compaction and before ending a session.
 
 Include:
 
@@ -275,11 +279,9 @@ Before completing an approved task:
 2. Review the implementation diff.
 3. Run required validation.
 4. Resolve blocking review findings.
-5. Update DECISIONS.md if an approved decision changed.
-6. Update HANDOFF.md.
-7. Update affected user-facing documentation.
-8. Report remaining limitations and risks.
-9. Identify the recommended next task.
+5. Obtain independent review and run regression tests before requesting PR approval.
+6. Update affected documentation and record the verification evidence.
+7. Report remaining limitations, risks and the recommended next task.
 
 Stop at the approval checkpoint.
 

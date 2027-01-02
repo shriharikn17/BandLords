@@ -43,7 +43,11 @@ npm test
 npm run build
 ```
 
-Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage. For the complete HTTP suite, start the demo in another terminal and run
+Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage.
+
+Run `npm run test:postgres` for the disposable migration rehearsal. See the [migration contract](db/README.md) for PostgreSQL prerequisites and recovery checks.
+
+For the complete HTTP suite, start the demo in another terminal and run
 
 ```sh
 BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:3000 npm run test:integration

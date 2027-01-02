@@ -42,6 +42,9 @@ export default async function BandPage({ params }: Props) {
           {band.biography && <p className="detail-copy">{band.biography}</p>}
           {band.sourceUrl && <p className="detail-copy"><a className="inline-link" href={band.sourceUrl}>Profile source ↗</a></p>}
           <LibraryButton key={band.slug} entry={{ kind: "bands", slug: band.slug, title: band.name }} />
+          <Link className="inline-link" href={{ pathname: "/submit", query: { kind: "band", target: band.slug } }}>
+            Correct listing
+          </Link>
           <p className="detail-copy">
             <Link className="inline-link" href={{ pathname: "/gigs", query: { band: band.slug, history: "1" } }}>
               Upcoming gigs and past appearances

@@ -27,3 +27,9 @@ Keep the shared slug namespace and write lock so a concurrent rename cannot take
 ## Continuous integration
 
 Require both CI jobs on PRs to main and run them again on pushes to main. Use the hosted runner's PostgreSQL binaries with the private socket rehearsal. Run development checks independently of the single production build, which also serves the Chromium regression. Keep production credentials outside CI.
+
+## Phase 1, Task 3
+
+Founder approved Supabase Auth for curator sign-in. Use its Auth SDK with existing pg access. Verify each access token, current session and explicit moderator membership server-side. Keep guest discovery and browser saves public. No account sync, playback UI or production migration is authorised.
+
+Keep review evidence immutable. A correction retires the expected revision and adds a new one with its audit entry in the same transaction. Preserve legacy outbound links until reviewed. Once reviewed, expiry or withdrawal removes the link. See the [operating contract](db/README.md) and [editorial review](db/references.md).

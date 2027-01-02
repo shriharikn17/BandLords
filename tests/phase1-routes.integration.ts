@@ -106,3 +106,20 @@ test("Legacy Library still loads and resolves saved gigs", async () => {
   await request("/api/library/gigs/bad%2Fslug", 400);
   await request("/api/library/gigs/missing-record", 404);
 });
+
+test("curator data stays private and guest reports fail closed without a review database", async () => {
+  const { body } = await request("/admin");
+  assert.match(body, /Curator sign in/);
+  assert.doesNotMatch(body, /Review queue/);
+  const form = { method: "POST", headers: { origin: base }, body: new URLSearchParams({ action: "publish" }) };
+  await request("/api/admin", 403, form);
+  await request("/api/admin", 403, { ...form, headers: { origin: "https://evil.example" } });
+  const admin = await fetch(new URL("/admin", base));
+  assert.match(admin.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(admin.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+  await request("/api/admin", 405);
+  await request("/api/submit", 403, { ...form, headers: { origin: "https://evil.example" } });
+  const submit = await request("/submit?kind=playback&target=fault-line");
+  assert.match(submit.body, /fault-line/);
+  await request("/api/submit", 503, form);
+});

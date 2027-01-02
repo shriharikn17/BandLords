@@ -38,6 +38,9 @@ export default async function TrackPage({ params }: Props) {
           {!spotify && !youtube && <p className="muted">No official listening link is listed for this track yet.</p>}
         </div>
         <LibraryButton key={track.slug} entry={{ kind: "tracks", slug: track.slug, title: track.title }} />
+        <Link className="inline-link" href={{ pathname: "/submit", query: { kind: "playback", target: track.slug } }}>
+          Report playback
+        </Link>
       </section>
       <section className="browse-section" aria-labelledby="appearances">
         <h2 id="appearances">Appears on</h2>

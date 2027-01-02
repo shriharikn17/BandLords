@@ -31,7 +31,17 @@ The runner creates its own cluster in a private temporary directory, disables TC
 
 The new views are database contracts. Existing public readers continue to work on 001–005. New alias routing, review workflows, playback, sound matching, gig state changes and account imports require separate approval. A syntactically valid legacy outbound link does not establish reviewed eligibility.
 
-One review per recording and URL can be withdrawn. A corrected cue on that same source needs a future revision mechanism that preserves the original evidence. Until then, withdraw the affected review and keep its history.
+## Task 3 · curator setup
+
+Rehearse [007](migrations/007_curator.sql) after 006 in a single transaction on a disposable database. `npm run test:postgres` exercises fresh and existing reviews, replay including 006 after 007, public reads, concurrent corrections, role restrictions, rollback and backup restoration. The synthetic Auth fixture simulates provider responses and the session table.
+
+For a separate authorised test project, set `BANDLORDS_ORIGIN` to the exact HTTPS origin or local `http://127.0.0.1:3000`. Configure the server-only Supabase URL and publishable key from that project's Auth service. Use the corresponding PostgreSQL database. An operator must provision the curator's verified Auth UUID in `curation.moderators`. Removing that row revokes access. The server role needs access to the catalogue and curation tables, row locks on moderators and read access to the session ID, user ID and expiry in `auth.sessions`. Validate actual role grants with the operator.
+
+The sign-in cookie lasts at most 15 minutes. Every read and write checks the JWT and session. Logout requests local Supabase revocation. The login limit is ten attempts per minute across the team. Guest reports are limited to five per target and sixty total per ten minutes. Reports with private contacts stay in the moderator inbox. Resolve a report separately from changing a listing. Confirm retention and purge policy before accepting live contacts.
+
+Create a band draft, check the source and publish it with a reason. For a new single, enter its title, duration, credit, version, supported canonical link, evidence and recheck interval. Verify rights and any cue before attesting. For an existing credited track use the review action. A correction retires one revision and creates its replacement. A withdrawal preserves history and removes the eligible link. New singles keep their archive entries. No automated source checks run.
+
+Migration 007 revokes direct catalogue access from Supabase `anon` and `authenticated` roles. Confirm external consumers, inherited privileges, role ownership and Data API exposure before applying it. Check both session access and a real login/logout in an authorised test project. Backups include private submissions and require restricted access.
 
 ## Deployment prerequisites
 

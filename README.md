@@ -34,7 +34,7 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 </details>
 
-For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Public readers support the existing schema. Use [the disposable curator setup](db/README.md) for testing 006 and 007. Production requires separate approval.
+For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Public readers support the existing schema. Use [the disposable curator setup](db/README.md) for testing 006–008. Production requires separate approval.
 
 ## Verification
 
@@ -52,8 +52,8 @@ node_modules/.bin/playwright install --only-shell chromium
 bash tests/http.sh start
 ```
 
-The HTTP script starts Express with the synthetic demo and runs the route suite against Next.js. It stops both servers on exit. The production run checks legacy Library hydration, report prefilling and keyboard navigation at 360 px in Chromium.
+The HTTP script starts Express with the synthetic catalogue in `tests/http-fixture.ts` and runs the route suite against Next.js. It stops both servers on exit. The production run checks legacy Library hydration, report prefilling, guest discovery, keyboard navigation and playback recovery at 360 and 1280 px in Chromium. The browser intercepts provider requests and simulates player events. No real recordings are used.
 
-- For fixture errors, unset `DATABASE_URL`, use a checkout with only `.env.example` and free ports 3000 and 4000. To run `npm run test:integration` or `npm run test:browser` separately, set `BANDLORDS_ROUTE_TEST_URL` to the running demo origin.
+- For fixture errors, unset `DATABASE_URL`, use a checkout with only `.env.example` and free ports 3000 and 4000. To run `npm run test:integration` or `npm run test:browser` separately, set `BANDLORDS_ROUTE_TEST_URL` to the running Next.js origin backed by the HTTP fixture.
 - For missing PostgreSQL tools, add `$(pg_config --bindir)` to PATH. CI uses PostgreSQL 16. The [migration contract](db/README.md) lists the required binaries and disposable cluster checks.
 - For missing Chromium libraries on Linux, repeat the Playwright install with `--with-deps`.

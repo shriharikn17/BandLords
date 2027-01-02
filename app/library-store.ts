@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-export const libraryKinds = { bands: "Followed bands", releases: "Saved releases", tracks: "Saved tracks", gigs: "Saved gigs", merch: "Merch wishlist" };
+export const libraryKinds = { bands: "Saved bands", releases: "Saved releases", tracks: "Saved tracks", gigs: "Saved gigs", merch: "Merch wishlist" };
 export type GigPlan = "Interested" | "Going";
 export type LibraryEntry = { kind: keyof typeof libraryKinds; slug: string; title: string; plan?: GigPlan };
 
@@ -10,18 +10,58 @@ const storageKey = "bandlords:library";
 const collectionsKey = "bandlords:collections";
 const changeEvent = "bandlords:library-change";
 const emptySnapshot = "[]";
+const heardKey = "bandlords:heard";
+const temporary = new Map<string, string>();
+
+function writeSnapshot(key: string, value: string) {
+  if (!temporary.has(key)) {
+    try {
+      window.localStorage.setItem(key, value);
+      return;
+    } catch {
+      // Keep edits in memory during client navigation.
+    }
+  }
+  temporary.set(key, value);
+}
+
+export function useSessionOnly() {
+  return useSyncExternalStore(subscribe, () => temporary.size > 0, () => false);
+}
+
+export function useHeard(revision: string) {
+  const snapshot = useSyncExternalStore(subscribe, () => readSnapshot(heardKey), () => emptySnapshot);
+  const items = useMemo(() => {
+    try {
+      const value: unknown = JSON.parse(snapshot);
+      return Array.isArray(value) ? value.filter(item => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [snapshot]);
+  const heard = items.includes(revision);
+  function toggle() {
+    const next = heard ? items.filter(item => item !== revision) : [...items, revision];
+    writeSnapshot(heardKey, JSON.stringify(next));
+    window.dispatchEvent(new Event(changeEvent));
+  }
+  return { heard, toggle };
+}
 
 function readSnapshot(key = storageKey) {
+  const fallback = temporary.get(key);
+  if (fallback !== undefined) return fallback;
   try {
     return window.localStorage.getItem(key) ?? emptySnapshot;
   } catch {
+    temporary.set(key, emptySnapshot);
     return emptySnapshot;
   }
 }
 
 function subscribe(onChange: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === storageKey || event.key === collectionsKey || event.key === null) onChange();
+    if (event.key === storageKey || event.key === heardKey || event.key === collectionsKey || event.key === null) onChange();
   };
   window.addEventListener("storage", onStorage);
   window.addEventListener(changeEvent, onChange);
@@ -78,13 +118,13 @@ export function saveCollection(collection: Collection) {
   const index = collections.findIndex(({ id }) => id === collection.id);
   if (index < 0) collections.unshift(collection);
   else collections[index] = collection;
-  window.localStorage.setItem(collectionsKey, JSON.stringify(collections));
+  writeSnapshot(collectionsKey, JSON.stringify(collections));
   window.dispatchEvent(new Event(changeEvent));
 }
 
 export function deleteCollection(id: string) {
   const collections = parseCollections(readSnapshot(collectionsKey)).filter((item) => item.id !== id);
-  window.localStorage.setItem(collectionsKey, JSON.stringify(collections));
+  writeSnapshot(collectionsKey, JSON.stringify(collections));
   window.dispatchEvent(new Event(changeEvent));
 }
 
@@ -93,7 +133,7 @@ export const sameEntry = (left: LibraryEntry, right: LibraryEntry) => left.kind 
 export function setLibraryEntry(entry: LibraryEntry, saved: boolean) {
   const entries = parseEntries(readSnapshot()).filter((item) => !sameEntry(item, entry));
   if (saved) entries.unshift(entry);
-  window.localStorage.setItem(storageKey, JSON.stringify(entries));
+  writeSnapshot(storageKey, JSON.stringify(entries));
   if (!saved) removeFromCollections(entry);
   window.dispatchEvent(new Event(changeEvent));
 }
@@ -106,5 +146,5 @@ function removeFromCollections(entry: LibraryEntry) {
   const key = entryKey(entry);
   const collections = parseCollections(readSnapshot(collectionsKey));
   const updated = collections.map((collection) => ({ ...collection, items: collection.items.filter((item) => item !== key) }));
-  window.localStorage.setItem(collectionsKey, JSON.stringify(updated));
+  writeSnapshot(collectionsKey, JSON.stringify(updated));
 }

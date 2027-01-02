@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getBand } from "@/catalogue/client";
+import { getBand, getDiscovery } from "@/catalogue/client";
 import { browseSlug } from "@/catalogue/browse";
-import { ArchiveBack, Artwork, PreviewNotice, ReleaseList } from "../../archive-ui";
+import { ArchiveBack, Artwork, BandList, PreviewNotice, ReleaseList } from "../../archive-ui";
+import { GatewayPlayer } from "../../gateway-player";
 import { LibraryButton } from "../../library-button";
 
 const loadBand = cache(getBand);
@@ -24,6 +25,10 @@ export default async function BandPage({ params }: Props) {
   const entry = await loadBand((await params).slug);
   if (!entry) notFound();
   const { record: band, demo } = entry;
+  const reference = band.gateway?.reference;
+  const related = reference
+    ? (await getDiscovery({ reference })).bands.filter(item => item.slug !== band.slug).slice(0, 2)
+    : [];
 
   return (
     <>
@@ -41,6 +46,7 @@ export default async function BandPage({ params }: Props) {
           </dl>
           {band.biography && <p className="detail-copy">{band.biography}</p>}
           {band.sourceUrl && <p className="detail-copy"><a className="inline-link" href={band.sourceUrl}>Profile source ↗</a></p>}
+          {band.gateway && <GatewayPlayer band={band.slug} track={band.gateway} />}
           <LibraryButton key={band.slug} entry={{ kind: "bands", slug: band.slug, title: band.name }} />
           <Link className="inline-link" href={{ pathname: "/submit", query: { kind: "band", target: band.slug } }}>
             Correct listing
@@ -52,6 +58,10 @@ export default async function BandPage({ params }: Props) {
           </p>
         </div>
       </section>
+      {related.length > 0 && <section className="browse-section" aria-labelledby="related">
+        <h2 id="related">More for fans of {reference}</h2>
+        <BandList bands={related} discover />
+      </section>}
       <section className="browse-section" aria-labelledby="discography">
         <h2 id="discography">Discography</h2>
         <ReleaseList releases={band.releases} />

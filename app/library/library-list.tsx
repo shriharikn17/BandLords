@@ -1,32 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { libraryKinds, setLibraryEntry, useLibrary, type LibraryEntry } from "../library-store";
+import { libraryKinds, setLibraryEntry, useLibrary, useSessionOnly, type LibraryEntry } from "../library-store";
 import { GigSummary } from "./gig-summary";
 
 export function LibraryList() {
   const entries = useLibrary();
-  const [error, setError] = useState(false);
-
-  function remove(entry: LibraryEntry) {
-    try {
-      setLibraryEntry(entry, false);
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
+  const sessionOnly = useSessionOnly();
 
   if (entries === null) return <p className="muted">Loading your library…</p>;
+  const sessionNotice = sessionOnly && <p role="status">Session only. Reloading this page clears changes.</p>;
   if (entries.length === 0) return <>
-    <p className="empty-state">Your library is empty. Follow a band or save music and gigs to find them here.</p>
+    {sessionNotice}
+    <p className="empty-state">Your library is empty. Save a band or save music and gigs to find them here.</p>
     <Link className="action" href="/explore">Explore music</Link>
   </>;
 
   return (
     <>
-      {error && <p role="alert" className="muted">Browser storage is unavailable. Your library could not be updated.</p>}
+      {sessionNotice}
       {(Object.keys(libraryKinds) as LibraryEntry["kind"][]).map((kind) => {
         const group = entries.filter((entry) => entry.kind === kind);
         if (group.length === 0) return null;
@@ -48,9 +40,9 @@ export function LibraryList() {
                       <span aria-hidden="true" className="entry-arrow">↗</span>
                     </Link>
                   )}
-                  <button className="library-button" type="button" onClick={() => remove(entry)}
-                    aria-label={`${kind === "bands" ? "Unfollow" : "Remove"} ${entry.title}`}>
-                    {kind === "bands" ? "Unfollow" : "Remove"}
+                  <button className="library-button" type="button" onClick={() => setLibraryEntry(entry, false)}
+                    aria-label={`Remove ${entry.title}`}>
+                    Remove
                   </button>
                 </li>
               ))}

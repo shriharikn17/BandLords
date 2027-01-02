@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDiscovery, getGigs } from "@/catalogue/client";
-import { formatDuration } from "@/catalogue/metadata";
-import { Artwork, BandList, PreviewNotice, ReleaseList } from "../archive-ui";
+import { formatDuration, referenceArtists } from "@/catalogue/metadata";
+import { Artwork, BandList, PreviewNotice, References, ReleaseList } from "../archive-ui";
 import { gigDateLabel } from "@/catalogue/gigs";
 import { genreGroups, sceneGroups } from "@/catalogue/browse";
-import { readCatalogueFilters } from "@/catalogue/filters";
+import { readCatalogueFilters, readFilter } from "@/catalogue/filters";
 import { CatalogueFilters } from "../catalogue-filters";
 
 export const metadata: Metadata = { title: "Explore" };
@@ -15,10 +15,12 @@ export default async function ExplorePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const filters = readCatalogueFilters(await searchParams);
+  const query = await searchParams;
+  const reference = readFilter(query.reference);
+  const filters = { ...readCatalogueFilters(query), reference };
   const { q = "", city, region } = filters;
   const [{ bands, releases, tracks, cities, regions, demo }, schedule] = await Promise.all([
-    getDiscovery(filters), q ? getGigs({ q, city, region }) : null
+    getDiscovery(filters), q && !reference ? getGigs({ q, city, region }) : null
   ]);
   const gigs = schedule?.gigs ?? [];
   const count = bands.length + releases.length + tracks.length + gigs.length;
@@ -27,12 +29,12 @@ export default async function ExplorePage({
 
   return (
     <>
-      {(demo || q || city || region) && <meta name="robots" content={demo ? "noindex, nofollow" : "noindex, follow"} />}
+      {(demo || q || city || region || reference) && <meta name="robots" content={demo ? "noindex, nofollow" : "noindex, follow"} />}
       <PreviewNotice demo={demo} />
       <section className="archive-hero">
         <div className="hero-copy">
           <h1>Explore</h1>
-          <p>Find Indian rock and metal bands, releases, and tracks. Search by title or explore bands by genre and location.</p>
+          <p>Find Indian rock and metal bands, releases, and tracks. Search by sound, title, genre or location.</p>
           <p><Link className="inline-link" href={{ pathname: "/gigs", query: { ...(city && { city }), ...(region && { region }) } }}>
             Browse gigs
           </Link></p>
@@ -40,17 +42,19 @@ export default async function ExplorePage({
       </section>
       <section className="browse-section" aria-label="Catalogue search">
         <CatalogueFilters action="/explore" filters={filters} cities={cities} regions={regions}
-          placeholder="Band, release, track, or gig" label="Search the music catalogue" submit="Search" />
+          placeholder="Band, sound, release, track, or gig" label="Search the music catalogue" submit="Search" />
+        {!reference && !q && !city && !region && <References names={referenceArtists(bands)} />}
+        {reference && <p className="detail-copy">For fans of {reference}</p>}
         <div className="result-bar">
           <p>{count} {q ? (count === 1 ? "result" : "results") : (count === 1 ? "band" : "bands")}</p>
-          {(q || city || region) && <Link href="/explore">Clear filters</Link>}
+          {(q || city || region || reference) && <Link href="/explore">Clear filters</Link>}
         </div>
-        {count === 0 && <p className="empty-state">{q || city || region
+        {count === 0 && <p className="empty-state">{q || city || region || reference
           ? "No matches. Try a different search or clear the location."
           : "No bands have been published yet."}</p>}
         {bands.length > 0 && <section className="result-group" aria-labelledby="band-results">
           <h2 id="band-results">Bands</h2>
-          <BandList bands={bands} />
+          <BandList bands={bands} discover />
         </section>}
         {!q && scenes.length > 0 && <section className="result-group" aria-labelledby="scene-results">
           <h2 id="scene-results">Scenes</h2>

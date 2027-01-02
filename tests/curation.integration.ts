@@ -5,7 +5,6 @@ import { submit, dashboard, decide } from "../curator/service";
 import { membership, allowLogin } from "../curator/auth";
 import { postgresCatalogue } from "../api/postgres-catalogue";
 import { buildHome } from "../api/home";
-import { dayNumber, gigDay } from "../catalogue/gigs";
 
 export async function checkCuration(t: TestContext, db: Pool) {
   const user = "c0df9f58-997d-4623-8493-00b491b5f494";
@@ -82,26 +81,50 @@ export async function checkCuration(t: TestContext, db: Pool) {
   });
   await t.test("a manual single and its credits stay private until the source passes review", async () => {
     const catalogue = postgresCatalogue(db);
-    const today = new Date();
-    const bands = (await catalogue.archive({})).bands;
-    const index = bands.findIndex(band => band.slug === "iron-tide");
-    const offset = (index + bands.length - dayNumber(gigDay(today)) % bands.length) % bands.length;
-    const date = new Date(today.valueOf() + offset * 86400000);
     const links = async () => [
       (await catalogue.track("manual"))?.youtubeUrl,
       (await catalogue.release("manual"))?.tracks[0].youtubeUrl,
-      (await catalogue.searchMusic({ q: "Manual" })).tracks[0].youtubeUrl,
-      (await buildHome(catalogue, false, date)).featuredSong?.track.youtubeUrl ?? null
+      (await catalogue.searchMusic({ q: "Manual" })).tracks[0].youtubeUrl
     ];
     const entry = { ...review, action: "single", track: "manual", title: "Manual", url: "https://youtu.be/Fixture0003", duration: "120" };
     await assert.rejects(action({ ...entry, cue: "120" }));
     assert.equal((await db.query("SELECT * FROM releases WHERE slug='manual'")).rowCount, 0);
     await action(entry);
     await db.query("UPDATE releases SET year=2026 WHERE slug='manual'");
-    assert.deepEqual(await links(), Array(4).fill(entry.url));
+    assert.deepEqual(await links(), Array(3).fill(entry.url));
+    assert.equal((await buildHome(catalogue, false)).featuredSong, null);
     assert.equal((await db.query("SELECT * FROM playable_recordings WHERE url=$1", [entry.url])).rowCount, 1);
     await action({ action: "withdraw-review", revision: (await dashboard(db, auth, user))!.reviews[0].revision_id, reason: "Remove" });
-    assert.deepEqual(await links(), Array(4).fill(null));
+    assert.deepEqual(await links(), Array(3).fill(null));
+  });
+  await t.test("only reviewed defaults with a public reason qualify for reference discovery", async () => {
+    const catalogue = postgresCatalogue(db);
+    const entry = { ...review, url: "https://www.youtube.com/watch?v=Fixture0004",
+      introduction: "Hear the syncopated riff", reference: "Fixture Artist", characteristic: "Groove" };
+    await assert.rejects(action({ ...entry, verified: "" }));
+    await assert.rejects(action({ ...entry, introduction: "" }));
+    await assert.rejects(action({ ...entry, characteristic: "" }));
+    await action(entry);
+    const band = await catalogue.band(entry.band);
+    assert.equal(band?.gateway?.reason, entry.introduction);
+    assert.equal(band?.gateway?.cue, 41);
+    assert.equal(band?.gateway?.url, entry.url);
+    assert.equal(band?.gateway?.version, "studio");
+    assert.ok(!JSON.stringify(band).includes(entry.evidence));
+    const matches = await catalogue.archive({ q: "fixture artist" });
+    assert.deepEqual(matches.bands.map(b => b.slug), [entry.band]);
+    assert.deepEqual(matches.bands[0].gateway, band?.gateway);
+    assert.equal((await catalogue.archive({ q: "Groove", city: "Unknown" })).bands.length, 0);
+    assert.equal((await catalogue.archive({ q: "groove", city: "Bengaluru" })).bands.length, 1);
+    assert.equal((await catalogue.band("hollow-sky"))?.gateway, undefined);
+    assert.equal((await buildHome(catalogue, false)).featuredBand?.gateway?.url, entry.url);
+    const revision = (await dashboard(db, auth, user))!.reviews.find(row => row.url === entry.url)!;
+    await db.query("UPDATE bands SET published=false WHERE slug=$1", [entry.band]);
+    assert.equal((await catalogue.archive({ q: "Groove" })).bands.length, 0);
+    await db.query("UPDATE bands SET published=true WHERE slug=$1", [entry.band]);
+    await action({ action: "withdraw-review", revision: revision.revision_id, reason: "Withdraw" });
+    assert.equal((await catalogue.band(entry.band))?.gateway, undefined);
+    assert.equal((await catalogue.archive({ q: "fixture artist" })).bands.length, 0);
   });
   await t.test("corrections pin the old cue and exactly one competing edit wins", async () => {
     for (const bad of [{ cue: "260" }, { verified: "" }, { band: "hidden-act" }, { url: "https://evil.example/" }]) {

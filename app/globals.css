@@ -82,6 +82,9 @@ a, button, input, select { -webkit-tap-highlight-color: transparent; }
 .browse-section > .action { margin-top: 1.5rem; }
 .result-group { margin-top: 2rem; }
 .result-group h2 { margin-bottom: .65rem; font-size: clamp(1.65rem, 4vw, 3rem); }
+.gateway { padding-block: 1rem; overflow-wrap: anywhere; }
+.gateway h3 { overflow-wrap: anywhere; }
+.gateway iframe { display: block; width: min(100%, 480px); aspect-ratio: 16 / 9; min-height: 200px; }
 .library-controls { display: grid; justify-items: start; gap: .75rem; margin-top: 1.25rem; }
 .library-button { min-height: 2.75rem; border: 1px solid var(--color-ink); padding: .55rem .85rem; font-size: .8rem; font-weight: 800; cursor: pointer; }
 .library-button:hover { background: var(--color-ink); color: var(--color-paper); }

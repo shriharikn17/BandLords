@@ -34,6 +34,41 @@ test("The browser favicon is served as an ICO image", async () => {
   assert.ok(icon.length > 22);
 });
 
+test("guest discovery shows reviewed reasons without preloading an embed", async () => {
+  for (const path of ["/", "/explore", "/bands/basalt-veil"]) {
+    const { body } = await request(path);
+    assert.match(body, /Fixture (rhythm|melody|tempo)/, path);
+    assert.ok(body.includes("Save band"), path);
+    assert.doesNotMatch(body, /<iframe|<script[^>]+youtube/i);
+  }
+});
+
+test("related bands use reviewed reasons and Spotify offers a manual cue", async () => {
+  const related = await request("/bands/basalt-veil");
+  assert.match(related.body, /Fixture melody/);
+  assert.doesNotMatch(related.body, /Fixture tempo/);
+  const spotify = await request("/bands/winter-gallows");
+  assert.match(spotify.body, /Listen from 1:15/);
+  assert.doesNotMatch(spotify.body, /Play on YouTube/);
+  const sparse = await request("/bands/sparse");
+  assert.match(sparse.body, /Save band/);
+  assert.match(sparse.body, /No releases are listed/);
+  assert.doesNotMatch(sparse.body, /Play on YouTube/);
+});
+
+test("reference links respect location and stale revisions cannot start a player", async () => {
+  const result = await request("/explore?reference=Fixture%20Artist&city=Bangalore");
+  assert.match(result.body, /Fixture rhythm/);
+  assert.doesNotMatch(result.body, /Fixture melody|Fixture tempo/);
+  await request("/api/gateway/basalt-veil?revision=old", 404);
+  await request("/api/gateway/basalt-veil", 404);
+  await request("/api/gateway/basalt-veil?revision=old&open=1", 404);
+  const open = await request("/api/gateway/basalt-veil?revision=1&open=1", 307);
+  assert.equal(open.location, "https://youtu.be/Fixture0001");
+  const current = await request("/api/gateway/basalt-veil?revision=1");
+  assert.equal(JSON.parse(current.body).cue, 42);
+});
+
 test("Explore renders public discovery without preview profiles", async () => {
   const { body } = await request("/explore");
   assert.ok(body.includes('href="/bands/basalt-veil"'));

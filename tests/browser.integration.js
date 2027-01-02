@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chromium } from "playwright";
+import "./gateway.browser.js";
 import checkLegacyLibrary from "./legacy-library.browser.js";
 
 test("Legacy Library and collections survive hydration at 360px", async t => {

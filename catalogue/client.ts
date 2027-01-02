@@ -21,7 +21,7 @@ async function getFiltered<T>(path: string, filters: Record<string, string | num
 }
 
 export const getArchive = (filters: ArchiveFilters = {}) => getFiltered<Archive>("archive", filters);
-export const getDiscovery = (filters: ArchiveFilters) => getFiltered<Discovery>("discover", filters);
+export const getDiscovery = (filters: ArchiveFilters & { reference?: string }) => getFiltered<Discovery>("discover", filters);
 export const getGigs = (filters: GigFilters = {}) => getFiltered<GigSchedule>("gigs", filters);
 export const getMerch = (filters: MerchFilters = {}) => getFiltered<MerchCatalogue>("merch", filters);
 

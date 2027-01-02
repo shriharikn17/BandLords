@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getHome } from "@/catalogue/client";
 import { formatDuration } from "@/catalogue/metadata";
-import { PreviewNotice } from "./archive-ui";
+import { GatewayPlayer } from "./gateway-player";
+import { LibraryButton } from "./library-button";
+import { PreviewNotice, References } from "./archive-ui";
 import "./home.css";
 
 const waveform = [16, 68, 104, 104, 68, 16, 48, 52, 32, 16, 16, 36, 72, 92, 76, 24, 60, 96, 96, 64, 24, 24, 24, 24, 36, 40, 72, 82, 80, 36];
@@ -9,7 +11,7 @@ const samplePhotos = ["/home/tile-1.webp", "/home/tile-2.webp", "/home/tile-3.we
 const genres = ["Punk", "Metal", "Indie rock", "Doom", "Hardcore", "Shoegaze", "Progressive", "Blues rock"];
 
 export default async function Page() {
-  const { demo, bands, cities, featuredBand, featuredSong } = await getHome();
+  const { demo, bands, cities, featuredBand, featuredSong, references } = await getHome();
   const dailyHref = featuredSong
     ? `/tracks/${featuredSong.track.slug}`
     : featuredBand ? `/bands/${featuredBand.slug}` : "#discover";
@@ -26,8 +28,13 @@ export default async function Page() {
             </h1>
             <p className="record-tagline">Where bands get found.</p>
             <p className="record-lede">Discover Indian rock and metal, explore band discographies and find your next favourite.</p>
+            <form action="/explore" method="get" className="record-search" role="search">
+              <label className="sr-only" htmlFor="home-search">Band, sound, or genre</label>
+              <input id="home-search" type="search" name="q" placeholder="Band, sound, or genre" maxLength={120} />
+              <button type="submit" className="record-button record-button-red">Search</button>
+            </form>
             <div className="record-actions">
-              <Link className="record-button record-button-red" href="/explore">Browse bands <span aria-hidden="true">→</span></Link>
+              <Link className="record-button record-button-red" href="/explore">Discover a band <span aria-hidden="true">→</span></Link>
               <Link className="record-button record-button-outline" href={dailyHref}>Daily picks <span aria-hidden="true">→</span></Link>
             </div>
             <nav className="record-audiences" aria-label="Explore by audience">
@@ -77,6 +84,11 @@ export default async function Page() {
         </nav>
       </section>
 
+      {featuredBand && <section className="record-inner gateway">
+        <h3><Link href={`/bands/${featuredBand.slug}`}>{featuredBand.name}</Link></h3>
+        {featuredBand.gateway && <GatewayPlayer band={featuredBand.slug} track={featuredBand.gateway} />}
+        <LibraryButton entry={{ kind: "bands", slug: featuredBand.slug, title: featuredBand.name }} />
+      </section>}
       <section className="record-manifesto" aria-labelledby="manifesto-title">
         <div className="record-inner">
           <h2 id="manifesto-title">Be heard<br />before the<br /><span>doors open.</span></h2>
@@ -109,11 +121,7 @@ export default async function Page() {
           <Link className="record-button record-button-outline" href="/explore">Browse all <span aria-hidden="true">→</span></Link>
         </div>
         <PreviewNotice demo={demo} />
-        <form action="/explore" method="get" className="record-search" role="search">
-          <label className="sr-only" htmlFor="home-search">Band, release, track, or genre</label>
-          <input id="home-search" type="search" name="q" placeholder="Band, release, track, or genre" maxLength={120} />
-          <button type="submit" className="record-button record-button-red">Search <span aria-hidden="true">→</span></button>
-        </form>
+        <References names={references} />
         {bands.length > 0 ? (
           <ul className="record-catalogue">
             {bands.slice(0, 3).map((band, index) => {

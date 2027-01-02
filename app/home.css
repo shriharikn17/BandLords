@@ -317,6 +317,7 @@ body:has(.record-home) .site-footer > .shell { min-height: 6rem; }
 .record-section-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .record-discover .preview-notice { color: var(--record-muted); }
 .record-search { display: flex; gap: .6rem; width: min(100%, 32rem); margin-block: 1.35rem 2rem; }
+.record-intro .record-search { margin-bottom: 0; }
 .record-search input {
   min-width: 0;
   flex: 1;

@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler } from "express";
 import type { Catalogue } from "../catalogue/types";
 import { readGigFilters } from "../catalogue/gigs";
 import { buildHome } from "./home";
-import { readCatalogueFilters } from "../catalogue/filters";
+import { readFilter, readCatalogueFilters } from "../catalogue/filters";
 
 export function createApp(catalogue: Catalogue, demo: boolean) {
   const app = express();
@@ -19,10 +19,13 @@ export function createApp(catalogue: Catalogue, demo: boolean) {
   });
   app.get("/api/discover", async (request, response) => {
     const filters = readCatalogueFilters(request.query);
+    const reference = readFilter(request.query.reference);
     const [archive, music] = await Promise.all([
       catalogue.archive(filters),
-      filters.q ? catalogue.searchMusic({ ...filters, q: filters.q }) : { releases: [], tracks: [] }
+      filters.q && !reference ? catalogue.searchMusic({ ...filters, q: filters.q }) : { releases: [], tracks: [] }
     ]);
+    if (reference) archive.bands = archive.bands.filter(band =>
+      band.gateway?.reference?.toLowerCase() === reference.toLowerCase());
     response.json({ demo, ...archive, ...music });
   });
   app.get("/api/home", async (_request, response) => {

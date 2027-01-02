@@ -72,10 +72,13 @@ async function readDashboard(db: PoolClient) {
       ELSE 2 END, s.created_at, s.receipt`);
   const reviews = await db.query<{
     revision_id: string; track: string; band: string; url: string; version_label: string;
+    introduction: string | null; reference_artist: string | null; characteristic: string | null;
     evidence: string; reviewer: string; checked_at: Date; next_check_at: Date; cue_seconds: number | null;
   }>(`
     SELECT s.revision_id, t.slug AS track, b.slug AS band, s.url, s.version_label, s.evidence,
-           s.reviewer, s.checked_at, s.next_check_at, s.cue_seconds
+           s.reviewer, s.checked_at, s.next_check_at, s.cue_seconds,
+           to_jsonb(s)->>'introduction' AS introduction, to_jsonb(s)->>'reference_artist' AS reference_artist,
+           to_jsonb(s)->>'characteristic' AS characteristic
     FROM recording_reviews s JOIN bands b ON b.id=s.band_id JOIN tracks t ON t.id=s.track_id
     WHERE s.withdrawn_at IS NULL ORDER BY s.next_check_at`);
   const bands = await db.query<{ slug: string; name: string; source_url: string | null; published: boolean }>(

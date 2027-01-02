@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
 import type { Pool } from "pg";
 
 const legacyTables = [
@@ -22,8 +21,18 @@ export async function legacySnapshot(pool: Pool) {
   return { schema: schema.rows, rows: rows.rows };
 }
 
-export async function verifyRollback(pool: Pool, migration: string): Promise<void> {
-  const before = await legacySnapshot(pool);
+export async function verifyRollback(pool: Pool, migration: string, before: Awaited<ReturnType<typeof legacySnapshot>>) {
+  // The migration reserves slugs before adding the recordings FK on tracks.
+  // A conflicting lock makes it fail partway through, inside the real SQL.
+  const blocker = await pool.connect();
+  try {
+    await blocker.query("BEGIN; LOCK TABLE tracks IN ACCESS EXCLUSIVE MODE");
+    await assert.rejects(pool.query("SET LOCAL lock_timeout = '250ms';\n" + migration), { code: "55P03" });
+  } finally {
+    blocker.release(true);
+  }
+  assert.deepEqual(await legacySnapshot(pool), before, "Partial migration left changes behind");
+
   for (const mode of ["statement failure", "disconnect"]) {
     const client = await pool.connect();
     try {
@@ -36,10 +45,10 @@ export async function verifyRollback(pool: Pool, migration: string): Promise<voi
       }
     } finally {
       // Discard the session rather than returning an open transaction to the pool.
-      const closed = once(client, "end");
       client.release(true);
-      await closed;
     }
+    // Wait for PostgreSQL to release the migration lock, even after socket closure.
+    await pool.query("BEGIN; SET LOCAL lock_timeout = '5s'; LOCK TABLE bands IN SHARE ROW EXCLUSIVE MODE; COMMIT");
     assert.deepEqual(await legacySnapshot(pool), before, `Legacy state changed after ${mode}`);
   }
 }

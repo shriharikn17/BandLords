@@ -4,7 +4,7 @@
 LOCK TABLE bands IN SHARE ROW EXCLUSIVE MODE;
 
 CREATE TABLE IF NOT EXISTS band_slugs (
-  slug text PRIMARY KEY,
+  slug text PRIMARY KEY CHECK (slug ~ '[^[:space:]]'),
   band_id bigint NOT NULL REFERENCES bands(id)
 );
 
@@ -25,7 +25,8 @@ LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO band_slugs (slug, band_id) VALUES (NEW.slug, NEW.id)
   ON CONFLICT (slug) DO NOTHING;
-  IF NOT EXISTS (SELECT 1 FROM band_slugs WHERE slug = NEW.slug AND band_id = NEW.id) THEN
+  -- Only a conflict needs a lookup. A band may reclaim its own historical slug.
+  IF NOT FOUND AND NOT EXISTS (SELECT 1 FROM band_slugs WHERE slug = NEW.slug AND band_id = NEW.id) THEN
     RAISE unique_violation USING MESSAGE = 'Band slug already belongs to another identity';
   END IF;
   RETURN NEW;
@@ -120,7 +121,7 @@ CREATE TABLE IF NOT EXISTS recording_reviews (
 );
 
 CREATE OR REPLACE TRIGGER protect_review_identity
-BEFORE UPDATE OF recording_id, url, track_id, band_id, version_label ON recording_reviews
+BEFORE UPDATE OF recording_id, url, track_id, band_id, version_label, cue_seconds ON recording_reviews
 FOR EACH ROW EXECUTE FUNCTION protect_identity();
 
 INSERT INTO recordings (track_id)

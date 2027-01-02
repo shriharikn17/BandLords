@@ -113,7 +113,7 @@ test("Disposable PostgreSQL migration contract", async t => {
       assert.equal((await fresh.query("SELECT * FROM band_scenes")).rowCount, 0);
     });
 
-    await t.test("rollback on failure and connection loss", () => verifyRollback(legacy, migration));
+    await t.test("rollback on interrupted migration, statement failure and disconnect", () => verifyRollback(legacy, migration, before));
     await t.test("legacy replay preserves every row, credit, placement and old reader", async () => {
       await legacy.query(migration);
       const state = await legacy.query("SELECT * FROM recordings ORDER BY id");
@@ -149,6 +149,7 @@ test("Disposable PostgreSQL migration contract", async t => {
       await assert.rejects(legacy.query("INSERT INTO band_slugs (slug, band_id) VALUES ('iron-tide', $1)", [secondId]), { code: "23505" });
       await assert.rejects(legacy.query("INSERT INTO bands (slug, name, city, region, genre) VALUES ('iron-current', 'Other', 'City', 'Region', 'Rock')"), { code: "23505" });
       await assert.rejects(legacy.query("INSERT INTO band_slugs (slug, band_id) VALUES ('orphan', 0)"), { code: "23503" });
+      await assert.rejects(legacy.query("INSERT INTO band_slugs (slug, band_id) VALUES ($1, $2)", ["\t ", firstId]), { code: "23514" });
       await legacy.query(migration);
       assert.deepEqual((await legacy.query("SELECT slug, band_id, canonical_slug FROM band_routes ORDER BY slug")).rows, routes.rows);
     });
@@ -164,6 +165,38 @@ test("Disposable PostgreSQL migration contract", async t => {
         { slug: "iron-tide", band_id: firstId, canonical_slug: "iron-current" }
       ]);
       assert.equal((await postgresCatalogue(restored).band(routes.rows[1].canonical_slug))?.name, "Iron Tide");
+      await restored.query("UPDATE bands SET slug='iron-tide' WHERE id=$1", [firstId]);
+      assert.equal((await restored.query("SELECT canonical_slug FROM band_routes WHERE slug='iron-current'")).rows[0].canonical_slug, "iron-tide");
+    });
+
+    await t.test("an alias reservation serializes competing canonical writes", async () => {
+      const owner = await restored.connect();
+      const writer = await restored.connect();
+      try {
+        await writer.query("SET statement_timeout = '5s'");
+        const { rows: [{ pid }] } = await writer.query("SELECT pg_backend_pid() AS pid");
+        for (const finish of ["COMMIT", "ROLLBACK"]) {
+          const slug = "contested-" + finish.toLowerCase();
+          await owner.query("BEGIN");
+          await owner.query("INSERT INTO band_slugs (slug, band_id) VALUES ($1, $2)", [slug, firstId]);
+          const write = writer.query("UPDATE bands SET slug=$1 WHERE id=$2", [slug, secondId]);
+          const outcome = finish === "COMMIT" ? assert.rejects(write, { code: "23505" }) : write;
+          const deadline = Date.now() + 3000;
+          while (true) {
+            const { rows: [lock] } = await owner.query("SELECT pg_backend_pid() = ANY(pg_blocking_pids($1)) AS waiting", [pid]);
+            if (lock.waiting) break;
+            assert.ok(Date.now() < deadline, "Competing write did not wait for the reservation");
+            await new Promise(resolve => setTimeout(resolve, 10));
+          }
+          await owner.query(finish);
+          await outcome;
+          const { rows } = await restored.query("SELECT band_id FROM band_routes WHERE slug=$1", [slug]);
+          assert.deepEqual(rows, [{ band_id: finish === "COMMIT" ? firstId : secondId }]);
+        }
+      } finally {
+        owner.release(true);
+        writer.release(true);
+      }
     });
 
     await t.test("affiliations require explicit review and count distinct published bands", async () => {
@@ -185,8 +218,8 @@ test("Disposable PostgreSQL migration contract", async t => {
     await t.test("review requires version, evidence, supported provider and published credits", async () => {
       const playable = async () => (await legacy.query("SELECT * FROM playable_recordings")).rowCount;
       const review = `INSERT INTO recording_reviews
-        (recording_id, url, track_id, band_id, version_label, reviewer, evidence, checked_at, next_check_at)
-        SELECT r.id, s.url, r.track_id, r.band_id, r.version_label, 'fixture', 'verified rights', now(), now()+interval '1 day'
+        (recording_id, url, track_id, band_id, version_label, reviewer, evidence, checked_at, next_check_at, cue_seconds)
+        SELECT r.id, s.url, r.track_id, r.band_id, r.version_label, 'fixture', 'verified rights', now(), now()+interval '1 day', 30
         FROM recordings r JOIN recording_sources s ON s.recording_id=r.id
         WHERE s.url LIKE 'https://open.spotify.com/%'`;
       await assert.rejects(legacy.query(review), { code: "23502" });
@@ -207,10 +240,11 @@ test("Disposable PostgreSQL migration contract", async t => {
       await assert.rejects(legacy.query("UPDATE recording_reviews SET evidence=$1", ["\n"]), { code: "23514" });
       await assert.rejects(legacy.query("UPDATE recording_reviews SET url='http://example.org/audio'"), { code: "23514" });
       await assert.rejects(legacy.query("UPDATE recording_reviews SET url='https://www.youtube.com/watch?v=Fixture0001'"), { code: "23514" });
+      await assert.rejects(legacy.query("UPDATE recording_reviews SET cue_seconds=31"), { code: "23514" });
       await assert.rejects(legacy.query("UPDATE recordings SET band_id=$1, version_label='live', is_default=true WHERE track_id=$2", [firstId, secondId]), { code: "23505" });
-      await legacy.query("UPDATE recording_reviews SET cue_seconds=260");
+      await legacy.query("UPDATE tracks SET duration_seconds=30 WHERE id=$1", [firstId]);
       assert.equal(await playable(), 0);
-      await legacy.query("UPDATE recording_reviews SET cue_seconds=30");
+      await legacy.query("UPDATE tracks SET duration_seconds=260 WHERE id=$1", [firstId]);
       assert.equal(await playable(), 1);
       await legacy.query("UPDATE bands SET published=false WHERE id=$1", [firstId]);
       assert.equal(await playable(), 0);

@@ -1,20 +1,18 @@
-# Task 1 — public routes and engineering closeout
+# Task 2 — migration contract
 
-Branch codex/phase1-public-routes in .worktrees/task1, based on 8a5900c. The Task 1 commit is the commit containing this checkpoint. Use git log -1 for its hash. Read AGENTS.md and DECISIONS.md before resuming. The approved plan is in the original checkout under docs/superpowers/plans/2027-01-01-bandlords-phase-1.md, lines 97–111.
+Branch codex/phase1-migration-contract in .worktrees/task2, based on df3f9d1f5b48f634af2acf42421947fbbfe9c4a5. The local uncommitted Task 1 handoff remains in the main checkout. Read AGENTS.md, DECISIONS.md and db/README.md before resuming. The approved plan is in the original checkout under docs/superpowers/plans/2027-01-01-bandlords-phase-1.md, lines 75–84 and 112–121.
 
-Explore replaces Discover and Archives with 307 redirects and query forwarding. Public pages exclude preview profiles and actions. Deferred pages and handlers live in private folders. Express no longer serves merchandise. Library and collections retain merchandise titles without links. Saved gigs still refresh. NUL slugs are rejected before catalogue requests.
+The proposed migration is db/migrations/006_identity_review.sql. It reserves historical and canonical band slugs, requires explicit scene evidence and keeps unverified sources outside playable_recordings. No changes to public readers. The PostgreSQL fixture and rollback checks live in tests/fixtures/legacy-catalogue.sql, tests/postgres.integration.ts and tests/migration-rollback.ts.
 
-Closeout added the supplied engineering instructions after both Next blocks, updated README.md against Master PRD v2.0, added app/favicon.ico using the existing crown and separated HTTP tests from npm test. tests/legacy-library.browser.js verifies hydration in a fresh Playwright context.
+## Evidence
 
-## Verification
+- npm run test:postgres passed 9 tests with PostgreSQL 17.7 on a private Unix socket. Fresh, legacy and restored databases were disposable. The original 18 fixture rows, two split credits, four placements, historical gig credit, unlinked opener and bigint identities survived replay. Old reader and Express responses matched. The seeded catalogue retained 20 profiles. No imported source was automatically playable. A separate canonical rename retained the old slug through band_routes.
+- A pg_dump backup restored successfully. Forced SQL failure and disconnection rolled back the migration. Repeated backfills preserved candidate counts and explicit reviews. No deployment was accessed.
+- npm run typecheck and npm run build passed. npm test passed 31 tests. npm run test:integration passed 40 HTTP cases each with development and production-mode fixture servers. No skipped tests. Servers stopped.
+- Codebase Memory indexed the active worktree as Bandlords-task2. Verify SQL and tests directly.
 
-- Baseline production failed 19 of 40 route checks. The favicon regression reproduced 404 before the fix. Missing BANDLORDS_ROUTE_TEST_URL correctly failed the integration command.
-- npm run typecheck, npm run build and diff whitespace checks passed. npm test passed 31 tests. npm run test:integration passed 40 tests each with Next dev and next start, zero skipped. Development used api/server.ts --demo and production used createApp(demoCatalogue, false). No live PostgreSQL access or migrations. Servers stopped.
-- Playwright passed hydrated Library and collection checks in both modes. Injected merchandise link and missing gig summary controls failed as expected. Production redirects, keyboard search and band save passed. Ten routes fit 360 px. Chrome DevTools showed favicon HTTP 200 and no console errors on Explore.
-- Codebase Memory indexed the active worktree as Bandlords-task1 with index_worktree enabled. Fast mode excludes test files. Check those directly. Context7 and the installed Next 16.5.1 guides confirmed redirects and private folders.
+- Independent review identified a possible transfer of evidence to a different URL. The added regression reproduced it, and the migration now prevents updates to review identity fields. The canonical rename and conflict tests also passed. Final review identified whitespace-only evidence, reviewer and version fields. Regression checks now reject tabs and newlines without meaningful text.
 
-- Independent review of the staged Task 1 diff found no blocking issues. Corrected the README description of gig listings and added the standalone demo API command.
+## Approval checkpoint
 
-## Next action
-
-Await approval for Task 2. External consumers of the removed merchandise API remain unknown. Confirm compatibility before deployment. If Task 2 is approved, obtain a read-only schema and migration inventory and prove the migration contract on disposable fixtures. No merge or push.
+Await review of the mapping and separate approval before Task 3. M0 operator inventory, real backup verification, external API consumers and sanitized deployment evidence are pending. Do not apply migrations to production or deploy. The removed merchandise endpoints remain an unresolved compatibility risk.

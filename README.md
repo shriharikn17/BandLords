@@ -33,7 +33,7 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 </details>
 
-For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations.
+For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations. For the disposable PostgreSQL rehearsal, see the [migration contract](db/README.md) and run `npm run test:postgres` with PostgreSQL binaries on PATH.
 
 ## Verification
 

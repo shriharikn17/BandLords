@@ -4,7 +4,9 @@ Branch `codex/continuous-integration` in `.worktrees/ci` starts at merged main `
 
 Local Node 22.14 and PostgreSQL 17.7 passed type checking, 31 unit tests, 10 PostgreSQL tests, 40 HTTP tests per mode, the build and one Chromium regression. Missing PostgreSQL tools, URL or Chromium, an occupied port and a configured database each produced a failure.
 
-Next action is to inspect the PR's two GitHub Actions jobs and independent review, resolve failures and stop for approval. Task 3 awaits separate authorization.
+[PR #3](https://github.com/shriharikn17/BandLords/pull/3) passed [CI on 91f51e7](https://github.com/shriharikn17/BandLords/actions/runs/53275870926) in 51 seconds on Node 22.23.5 and PostgreSQL 16.16. Both jobs passed all 122 tests with zero skips. Independent review found no blockers and prompted an explicit Node 22.13 minimum.
+
+Verify the [latest run](https://github.com/shriharikn17/BandLords/pull/3/checks) against the PR head and stop for approval. Task 3 awaits separate authorization.
 
 # Task 2 — migration contract
 

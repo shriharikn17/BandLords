@@ -37,22 +37,22 @@ For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_AP
 
 ## Verification
 
+The [CI workflow](.github/workflows/ci.yml) runs on PRs to main and pushes to main. Both jobs use Node 22 and the npm lockfile. Reproduce them in a clean checkout with Node 22.13+, Bash, curl and netcat (`nc`).
+
 ```sh
+npm ci
+node_modules/.bin/next typegen
 npm run typecheck
 npm test
+npm run test:postgres
+bash tests/http.sh dev
 npm run build
+node_modules/.bin/playwright install --only-shell chromium
+bash tests/http.sh start
 ```
 
-Run the build with the dev server stopped. The default tests cover catalogue, Express, preview logic and Library storage.
+The HTTP script starts Express with the synthetic demo and runs the route suite against Next.js. It stops both servers on exit. The production run also checks legacy Library hydration at 360 px in Chromium.
 
-Run `npm run test:postgres` for the disposable migration rehearsal. See the [migration contract](db/README.md) for PostgreSQL prerequisites and recovery checks.
-
-For the complete HTTP suite, start the demo in another terminal and run
-
-```sh
-BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:3000 npm run test:integration
-```
-
-The command fails if the URL is missing or the fixture is unavailable. To check the production build, run `npm run dev:api` and `npm run start` in separate terminals with `DATABASE_URL` unset, then repeat the integration command.
-
-For hydrated Library coverage, run the Playwright MCP `browser_run_code_unsafe` tool with `filename` set to `tests/legacy-library.browser.js` relative to the repository root. It uses the demo at `http://127.0.0.1:3000` by default. For a different port, pass the file's async function to the same tool with the fixture origin as its second argument. The test seeds and closes an isolated browser context.
+- For fixture errors, unset `DATABASE_URL`, use a checkout with only `.env.example` and free ports 3000 and 4000. To run `npm run test:integration` or `npm run test:browser` separately, set `BANDLORDS_ROUTE_TEST_URL` to the running demo origin.
+- For missing PostgreSQL tools, add `$(pg_config --bindir)` to PATH. CI uses PostgreSQL 16. The [migration contract](db/README.md) lists the required binaries and disposable cluster checks.
+- For missing Chromium libraries on Linux, repeat the Playwright install with `--with-deps`.

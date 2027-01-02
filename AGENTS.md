@@ -241,6 +241,10 @@ Avoid duplicate exploration across subagents.
 
 ## 10. Verification requirements
 
+For every PR to main, inspect the actual [CI workflow](.github/workflows/ci.yml) on the latest PR head. Require both jobs to pass before requesting approval. Investigate missing, failed, cancelled or skipped checks and verify the rerun. Record the run link and results in the PR and handoff. Check the push run after an approved merge.
+
+Keep CI fixture-only and fail on missing prerequisites. Follow the [local verification commands](README.md#verification) for reproduction.
+
 For significant implementation tasks, run the relevant combination of:
 
 - Type checking.

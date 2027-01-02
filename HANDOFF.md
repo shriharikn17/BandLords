@@ -1,6 +1,27 @@
-# Continuous integration before Task 3
+# Phase 1, Task 3 — reviewed catalogue and minimal curator controls
 
-Branch `codex/continuous-integration` in `.worktrees/ci` starts at merged main `a53c9d8`. Use `git log -1` for the current commit. The [workflow](.github/workflows/ci.yml) runs the existing test scripts with [demo servers](tests/http.sh) and the [Library regression](tests/browser.integration.js). See [verification](README.md#verification) for local commands.
+Founder approved Supabase Auth. Branch `codex/phase1-reviewed-catalogue` in `.bandlords-local/task3` starts at `cce82a7096c78b7c10dc526ba0c49031240a2af7`. Use `git log -1` for the current head. [CI PR #3](https://github.com/shriharikn17/BandLords/pull/3) merged with approval and [both jobs passed on main](https://github.com/shriharikn17/BandLords/actions/runs/53278316326). Root main was fast-forwarded. Its prior local handoff is in a named stash.
+
+## Scope and checks
+
+- `curator/`, `app/admin`, `app/submit` and their POST routes implement moderator checks, private reports, drafts, publication, review, corrections, withdrawal and audit. `db/migrations/007_curator.sql` and `api/postgres-catalogue.ts` preserve review history and filter retired links. See [setup](db/README.md) and [reference review](db/references.md).
+- Local Node 22.14 passed `npm run typecheck`, `npm test` (35), `npm run test:postgres` (20 on disposable PostgreSQL 17.7), `bash tests/http.sh dev` (41), `npm run build` and `bash tests/http.sh start` (41 HTTP and 2 Chromium at 360 px). Zero skips. Playwright MCP verified report prefilling. DevTools recorded HTTP 200 and no admin console errors or warnings.
+- The initial missing routes, modules and migration failed as expected. The first nested PostgreSQL test stalled by scheduling a child on its parent. Using the active child context fixed it. Two disposable clusters were stopped. Independent review identified replay, withdrawn link and direct grant risks. Added failing regressions and verified fixes, including equivalent provider links and backup restore.
+
+## Ponytail review
+
+- Architecture. The planned host supports Supabase Auth without a second identity store or custom password handling. Clerk requires owned DNS. Both free tiers retain operational logs for one day. The [Supabase session check](https://supabase.com/docs/guides/auth/sessions) requires database access. Verified with fixture sessions and simulated provider responses.
+- Implementation. Keep the existing Express read contract and one SQL availability view. This preserves untouched legacy links and withdraws reviewed links across all readers. The added schema lookup costs one query per track read. Tests cover old schemas, expiry, replay, concurrent edits, audit rollback and guest parity.
+- Maintenance. Use the existing CI jobs and disposable cluster instead of a second test stack. This covers real database transactions and browser regressions. Remote provider configuration and real permissions still require an authorised test project.
+
+## Pending
+
+Three metadata-reviewed artists have six matches. Two event leads await confirmation. No playable references are approved. Verify official versions, embedding rights and any cues before publication. Confirm operator inventory, grants, contact retention and external consumers. No production migration was applied.
+
+Next action is to verify both PR jobs at the pushed head, record the run in the PR and stop for founder approval. Keep Task 4 gated.
+
+# CI closeout
+
 
 Local Node 22.14 and PostgreSQL 17.7 passed type checking, 31 unit tests, 10 PostgreSQL tests, 40 HTTP tests per mode, the build and one Chromium regression. Missing PostgreSQL tools, URL or Chromium, an occupied port and a configured database each produced a failure.
 
@@ -8,7 +29,6 @@ Local Node 22.14 and PostgreSQL 17.7 passed type checking, 31 unit tests, 10 Pos
 
 The [reviewed workflow run](https://github.com/shriharikn17/BandLords/actions/runs/53276071436) on `e047904` passed all 122 tests with zero skips in 5m 19s. Ubuntu package downloads dominated the Chromium installation. The reviewer cleared the workflow.
 
-Branch protection is configured. The latest commit adds the permanent token policy in AGENTS.md §7. Check the [PR results](https://github.com/shriharikn17/BandLords/pull/3/checks) against the head and await merge approval. After an approved merge, verify the main push run. Task 3 awaits separate authorization.
 
 # Task 2 — migration contract
 
@@ -33,7 +53,3 @@ The independent reviewers found blank aliases and mutable reviewed cues. Both ne
 ## Prior checkpoint
 
 Task 1 merged via [PR #1](https://github.com/shriharikn17/BandLords/pull/1) on 2027-01-01 at df3f9d1f5b48f634af2acf42421947fbbfe9c4a5. The original feature worktree .worktrees/task1 contains implementation commit 50aff196 and Git policy commit f4f71e5. The Vercel status passed and the merged tree matched the reviewed feature tree. The complete local Task 1 handoff was preserved in a dedicated Git stash before the Task 2 fast-forward.
-
-## Next action
-
-Stop pending separate authorization for Task 3. Migration 006 remains unapplied to production. No deployment was initiated. Operator inventory, mapping sign-off, external API consumers and deployed backup recovery remain unverified. Follow the full preflight and recovery requirements in db/README.md before any separately authorized production work.

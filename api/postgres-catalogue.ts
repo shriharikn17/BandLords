@@ -16,6 +16,11 @@ const releaseLocation = `(($2::text IS NULL AND $3::text IS NULL) OR EXISTS (
 ))`;
 
 export function postgresCatalogue(pool: Pool): Catalogue {
+  // Older installations have only the original tracks table.
+  async function trackTable() {
+    const { rows: [schema] } = await pool.query("SELECT to_regclass('public.catalogue_tracks') IS NOT NULL AS reviewed");
+    return schema.reviewed ? "public.catalogue_tracks" : "tracks";
+  }
   return {
     ...postgresGigs(pool),
     ...postgresMerch(pool),
@@ -47,7 +52,7 @@ export function postgresCatalogue(pool: Pool): Catalogue {
            ORDER BY lower(r.title), r.slug`, values
         ),
         pool.query<Track>(
-          `SELECT ${trackColumns} FROM tracks t
+          `SELECT ${trackColumns} FROM ${await trackTable()} t
            WHERE t.published AND t.title ILIKE $1
              AND (($2::text IS NULL AND $3::text IS NULL) OR EXISTS (
                SELECT 1 FROM release_tracks rt JOIN releases r ON r.id = rt.release_id
@@ -81,14 +86,14 @@ export function postgresCatalogue(pool: Pool): Catalogue {
         pool.query<Band>(`SELECT ${bandColumns} FROM bands b
           JOIN release_artists ra ON b.id = ra.band_id JOIN releases r ON r.id = ra.release_id
           WHERE r.slug = $1 AND r.published AND b.published ORDER BY b.name`, [slug]),
-        pool.query<Placement>(`SELECT ${trackColumns}, rt.disc, rt.position FROM tracks t
+        pool.query<Placement>(`SELECT ${trackColumns}, rt.disc, rt.position FROM ${await trackTable()} t
           JOIN release_tracks rt ON t.id = rt.track_id JOIN releases r ON r.id = rt.release_id
           WHERE r.slug = $1 AND r.published AND t.published ORDER BY rt.disc, rt.position`, [slug])
       ]);
       return { ...release, bands: bands.rows, tracks: tracks.rows };
     },
     async track(slug) {
-      const result = await pool.query<Track>(`SELECT ${trackColumns} FROM tracks t WHERE t.slug = $1 AND t.published`, [slug]);
+      const result = await pool.query<Track>(`SELECT ${trackColumns} FROM ${await trackTable()} t WHERE t.slug = $1 AND t.published`, [slug]);
       const track = result.rows[0];
       if (!track) return null;
       const appearances = await pool.query<TrackDetail["appearances"][number]>(

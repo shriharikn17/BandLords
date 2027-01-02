@@ -8,12 +8,13 @@ BandLords is an Indian rock and metal discovery and archive project. The **Maste
 - Band, release and track pages show catalogue details and credits. Track pages can link to external listening providers. The scene and genre directories group published bands.
 - The `/gigs` calendar lists events by date. Gig pages show the lineup, status and source information, with official ticket links when available.
 - `/library` stores followed bands, saved music, gig plans and collections in the current browser. Saved gigs refresh their status and schedule. Existing merchandise titles remain readable without listing links.
+- `/submit` accepts listing corrections and playback reports with a private receipt. `/admin` supports curator review, publication and withdrawal with a configured database and Supabase Auth. The demo displays the forms with submissions disabled.
 
 Preview identities, musician profiles, community workflows and merchandise are deferred. The public API no longer serves `/api/merch` or `/api/merch/:slug`. External consumer compatibility is unresolved.
 
 ## Planned work
 
-The Phase 1 specification includes reviewed sound matches, Gateway Tracks, inline lineup listening, verified show information, editorial features, private Passport saves with optional account sync, submissions and administrative review. These require separate implementation and validation. The current catalogue uses publication flags and the demo contains fictional records.
+Reviewed discovery, Gateway Tracks, inline lineup listening, verified show information, editorial features, Passport sync and expanded moderation require separate work. The [editorial references](db/references.md) await playback verification.
 
 ## Local development
 
@@ -33,7 +34,7 @@ Use case: stylized-concept. Make a wide 3:2 original album artwork photograph fo
 
 </details>
 
-For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Check the deployed schema before applying any SQL. The route changes require no migrations.
+For an existing PostgreSQL catalogue, configure `DATABASE_URL` and `BANDLORDS_API_URL` as shown in [.env.example](.env.example). Run `npm run start:api` and `npm run start` in separate terminals after building. Public readers support the existing schema. Use [the disposable curator setup](db/README.md) for testing 006 and 007. Production requires separate approval.
 
 ## Verification
 
@@ -51,7 +52,7 @@ node_modules/.bin/playwright install --only-shell chromium
 bash tests/http.sh start
 ```
 
-The HTTP script starts Express with the synthetic demo and runs the route suite against Next.js. It stops both servers on exit. The production run also checks legacy Library hydration at 360 px in Chromium.
+The HTTP script starts Express with the synthetic demo and runs the route suite against Next.js. It stops both servers on exit. The production run checks legacy Library hydration, report prefilling and keyboard navigation at 360 px in Chromium.
 
 - For fixture errors, unset `DATABASE_URL`, use a checkout with only `.env.example` and free ports 3000 and 4000. To run `npm run test:integration` or `npm run test:browser` separately, set `BANDLORDS_ROUTE_TEST_URL` to the running demo origin.
 - For missing PostgreSQL tools, add `$(pg_config --bindir)` to PATH. CI uses PostgreSQL 16. The [migration contract](db/README.md) lists the required binaries and disposable cluster checks.

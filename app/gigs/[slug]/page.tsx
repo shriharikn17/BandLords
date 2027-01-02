@@ -63,6 +63,9 @@ export default async function GigPage({ params }: Props) {
           <div className="gig-source">
             {canBuy && !tickets && <p className="muted">Ticket link unlisted.</p>}
             {source && <a className="inline-link" href={source}>Official event source ↗</a>}
+            <Link className="inline-link" href={{ pathname: "/submit", query: { kind: "gig", target: gig.slug } }}>
+              Correct listing
+            </Link>
           </div>
         </div>
       </section>

@@ -21,6 +21,7 @@ fi
 export API_PORT=4000
 export BANDLORDS_API_URL=http://127.0.0.1:4000
 export BANDLORDS_ROUTE_TEST_URL=http://127.0.0.1:3000
+export BANDLORDS_ORIGIN=$BANDLORDS_ROUTE_TEST_URL
 command -v nc >/dev/null
 for port in 4000 3000; do
   if nc -z 127.0.0.1 "$port"; then

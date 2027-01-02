@@ -100,6 +100,7 @@ test("Disposable PostgreSQL migration contract", async t => {
 
     const migrationPath = "db/migrations/006_identity_review.sql";
     const migration = sql(migrationPath);
+    const reviewMigration = sql("db/migrations/007_curator.sql");
     await t.test("fresh install, seed and migration replay preserve the 20 profiles", async () => {
       run("psql", [...connection, "-X", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-d", "fresh", "-f", migrationPath]);
       await fresh.query(seed);
@@ -263,6 +264,53 @@ test("Disposable PostgreSQL migration contract", async t => {
       await legacy.query("UPDATE recording_reviews SET withdrawn_at=now()");
       await legacy.query(migration);
       assert.equal(await playable(), 0);
+    });
+    await t.test("007 preserves existing reviews, supports replay and locks the evidence", async () => {
+      const previous = (await legacy.query("SELECT * FROM recording_reviews")).rows;
+      const oldReads = await read();
+      await legacy.query("CREATE ROLE anon; CREATE ROLE authenticated; GRANT ALL ON ALL TABLES IN SCHEMA public TO anon,authenticated");
+      await legacy.query(reviewMigration);
+      await legacy.query(reviewMigration);
+      await legacy.query(migration);
+      for (const role of ["anon", "authenticated"]) {
+        await assert.rejects(legacy.query(`SET LOCAL ROLE ${role}; SELECT * FROM bands`), { code: "42501" });
+        await assert.rejects(legacy.query(`SET LOCAL ROLE ${role}; UPDATE tracks SET published=true`), { code: "42501" });
+        await assert.rejects(legacy.query(`SET LOCAL ROLE ${role}; SELECT * FROM gigs`), { code: "42501" });
+        await assert.rejects(legacy.query(`SET LOCAL ROLE ${role}; SELECT * FROM curation.submissions`), { code: "42501" });
+      }
+      await fresh.query(reviewMigration);
+      await fresh.query(reviewMigration);
+      assert.deepEqual((await legacy.query("SELECT * FROM recording_reviews")).rows.map(({ revision_id, ...row }) => row), previous);
+      const expected = structuredClone(oldReads);
+      expected.track!.spotifyUrl = null;
+      for (const track of expected.split!.tracks) if (track.slug === "undertow") track.spotifyUrl = null;
+      assert.deepEqual(await read(), expected);
+      await assert.rejects(legacy.query("UPDATE recording_reviews SET withdrawn_at=NULL"), { code: "23514" });
+      await assert.rejects(legacy.query("UPDATE recording_reviews SET evidence='changed'"), { code: "23514" });
+      await assert.rejects(legacy.query("DELETE FROM recording_reviews"), { code: "23514" });
+      await legacy.query(`
+        INSERT INTO recording_reviews (recording_id, url, track_id, band_id, version_label, reviewer, evidence,
+          checked_at, next_check_at, cue_seconds)
+        SELECT recording_id, url, track_id, band_id, version_label, reviewer, evidence,
+          now()-interval '2 days', now()-interval '1 day', cue_seconds FROM recording_reviews`);
+      assert.equal((await old.track("undertow"))?.spotifyUrl, null);
+      await legacy.query("UPDATE recording_reviews SET withdrawn_at=now() WHERE withdrawn_at IS NULL");
+    });
+    await t.test("private curation with real transactions", async child => {
+      const { checkCuration } = await import("./curation.integration");
+      await checkCuration(child, legacy);
+    });
+    await t.test("007 backup restores audit, private reports, review history and publication safeguards", async () => {
+      await admin.query("CREATE DATABASE recovered");
+      const recovered = connect("recovered");
+      run("pg_dump", [...connection, "-Fc", "-f", backup, "legacy"]);
+      run("pg_restore", [...connection, "--exit-on-error", "--single-transaction", "-d", "recovered", backup]);
+      for (const table of ["curation.audit", "curation.submissions", "recording_reviews", "catalogue_tracks"]) {
+        const query = `SELECT * FROM ${table} ORDER BY 1`;
+        assert.deepEqual((await recovered.query(query)).rows, (await legacy.query(query)).rows);
+      }
+      await assert.rejects(recovered.query("DELETE FROM recording_reviews"), { code: "23514" });
+      await assert.rejects(recovered.query("DELETE FROM curation.audit"), { code: "23514" });
     });
   } finally {
     await Promise.all(pools.map(pool => pool.end()));

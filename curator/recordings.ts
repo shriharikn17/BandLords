@@ -1,3 +1,4 @@
+import { gatewaySource } from "../catalogue/metadata";
 import type { PoolClient } from "pg";
 import { field, Invalid, source } from "./input";
 
@@ -33,9 +34,11 @@ export async function reviewRecording(db: PoolClient, actor: string, action: str
   }
   if (field(form, "verified") !== "yes") throw new Invalid();
   const url = source(field(form, "url", 1000));
-  if (!/^https:\/\/(open\.spotify\.com\/track\/[A-Za-z0-9]+|www\.youtube\.com\/watch\?v=[\w-]{11}|youtu\.be\/[\w-]{11})$/.test(url)) {
-    throw new Invalid();
-  }
+  if (!gatewaySource(url)) throw new Invalid();
+  const introduction = field(form, "introduction", 500, true) || null;
+  const reference = field(form, "reference", 120, true) || null;
+  const characteristic = field(form, "characteristic", 120, true) || null;
+  if ((reference || characteristic) && !(introduction && reference && characteristic)) throw new Invalid();
   const track = field(form, "track");
   const version = field(form, "version");
   const cue = field(form, "cue", 6, true);
@@ -61,10 +64,14 @@ export async function reviewRecording(db: PoolClient, actor: string, action: str
     WHERE recordings.band_id=EXCLUDED.band_id RETURNING id`, [credit.id, band.id, version]);
   if (!recording || (previous && (previous.recording_id !== recording.id || previous.url !== url))) throw new Invalid();
   await db.query("INSERT INTO recording_sources (recording_id,url) VALUES ($1,$2) ON CONFLICT DO NOTHING", [recording.id, url]);
+  const values = [recording.id, url, credit.id, band.id, version, actor, field(form,"evidence",1500), days, seconds];
+  // A 007 installation can still record an ordinary review.
+  const columns = introduction ? ",introduction,reference_artist,characteristic" : "";
+  if (introduction) values.push(introduction, reference, characteristic);
   const { rows: [saved] } = await db.query(`
     INSERT INTO recording_reviews (recording_id,url,track_id,band_id,version_label,reviewer,evidence,
-      checked_at,next_check_at,cue_seconds)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,now(),now()+make_interval(days=>$8),$9)
-    RETURNING revision_id`, [recording.id, url, credit.id, band.id, version, actor, field(form,"evidence",1500), days, seconds]);
+      checked_at,next_check_at,cue_seconds${columns})
+    VALUES ($1,$2,$3,$4,$5,$6,$7,now(),now()+make_interval(days=>$8),$9${introduction ? ",$10,$11,$12" : ""})
+    RETURNING revision_id`, values);
   return { target: saved.revision_id, changes: { previous: previous?.revision_id, track, version, url, seconds } };
 }

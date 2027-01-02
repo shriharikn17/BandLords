@@ -1,33 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { sameEntry, setLibraryEntry, useLibrary, type LibraryEntry } from "./library-store";
+import { sameEntry, setLibraryEntry, useLibrary, useSessionOnly, type LibraryEntry } from "./library-store";
 
 export function LibraryButton({ entry }: { entry: LibraryEntry }) {
   const entries = useLibrary();
-  const [error, setError] = useState(false);
+  const sessionOnly = useSessionOnly();
   const saved = entries?.some((item) => sameEntry(item, entry)) ?? false;
   const band = entry.kind === "bands";
   const merch = entry.kind === "merch";
-  const label = band ? (saved ? "Unfollow band" : "Follow band")
+  const label = band ? (saved ? "Remove saved band" : "Save band")
     : merch ? (saved ? "Remove from wishlist" : "Add to wishlist")
     : saved ? "Remove from library" : "Save to library";
 
-  function toggle() {
-    try {
-      setLibraryEntry(entry, !saved);
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
-
   return (
     <div className="library-controls">
-      <button className="library-button" type="button" disabled={entries === null} onClick={toggle}>
+      <button className="library-button" type="button" disabled={entries === null} aria-pressed={saved} onClick={() => setLibraryEntry(entry, !saved)}>
         {label}
       </button>
-      {error && <p role="alert" className="muted">Browser storage is unavailable. Your library could not be updated.</p>}
+      {(band || sessionOnly) && <p className="muted" role="status">{sessionOnly
+        ? "Session only. Reloading this page clears changes."
+        : "Saved in this browser until you clear its data."}</p>}
     </div>
   );
 }

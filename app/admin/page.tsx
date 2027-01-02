@@ -43,6 +43,16 @@ function RecordingForm({ review }: { review?: Review }) {
       <input name="verified" type="checkbox" value="yes" required />
       I verified this version, its source, embedding rights and any cue.
     </label>
+    <label className="form-field">Public Gateway reason (optional)
+      <textarea name="introduction" defaultValue={review?.introduction ?? ""} maxLength={500} />
+    </label>
+    <p>For a sound match, explain the connection in the public reason and fill in both fields below.</p>
+    <label className="form-field">Reference artist
+      <input name="reference" defaultValue={review?.reference_artist ?? ""} maxLength={120} />
+    </label>
+    <label className="form-field">Shared characteristic
+      <input name="characteristic" defaultValue={review?.characteristic ?? ""} maxLength={120} />
+    </label>
     <Reason />
     <button className="action" name="action" value="review">{review ? "Save correction" : "Review existing track"}</button>
     {!review && <button className="library-button" name="action" value="single">Publish new single</button>}

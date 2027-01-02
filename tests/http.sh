@@ -50,7 +50,7 @@ ready() {
   kill -0 "$2"
 }
 
-node --import tsx api/server.ts --demo &
+node --import tsx tests/http-fixture.ts &
 pids+=("$!")
 ready "$BANDLORDS_API_URL/health" "$!"
 

@@ -10,7 +10,7 @@ export default function LibraryPage() {
       <section className="archive-hero">
         <div className="hero-copy">
           <h1>My library</h1>
-          <p>Your followed bands, saved music, and gigs are stored in this browser.</p>
+          <p>Clearing browser data removes your saved bands, music and gigs.</p>
         </div>
       </section>
       <div className="browse-section">

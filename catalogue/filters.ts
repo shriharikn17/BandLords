@@ -3,5 +3,7 @@ export function readFilter(value: unknown) {
 }
 
 export function readCatalogueFilters(query: Record<string, unknown>) {
-  return { q: readFilter(query.q), city: readFilter(query.city), region: readFilter(query.region) };
+  const city = readFilter(query.city);
+  const q = readFilter(query.q)?.replace(/\s+/g, " ").replace(/\bBangalore\b/gi, "Bengaluru");
+  return { q, city: city?.toLowerCase() === "bangalore" ? "Bengaluru" : city, region: readFilter(query.region) };
 }

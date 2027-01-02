@@ -21,16 +21,24 @@ export function postgresCatalogue(pool: Pool): Catalogue {
     const { rows: [schema] } = await pool.query("SELECT to_regclass('public.catalogue_tracks') IS NOT NULL AS reviewed");
     return schema.reviewed ? "public.catalogue_tracks" : "tracks";
   }
+  async function bandQuery() {
+    const { rows: [schema] } = await pool.query("SELECT to_regclass('curation.gateway_tracks') IS NOT NULL AS enabled");
+    return schema.enabled
+      ? { select: `${bandColumns}, g.gateway`, join: "LEFT JOIN curation.gateway_tracks g ON g.band_id=b.id",
+          sound: "OR g.reference_artist ILIKE $1 OR g.characteristic ILIKE $1" }
+      : { select: bandColumns, join: "", sound: "" };
+  }
   return {
     ...postgresGigs(pool),
     ...postgresMerch(pool),
     async archive({ q, city, region }) {
       const search = q ? searchPattern(q) : null;
+      const { select, join, sound } = await bandQuery();
       const [bands, cities, regions] = await Promise.all([
         pool.query<Band>(
-          `SELECT ${bandColumns} FROM bands b
+          `SELECT ${select} FROM bands b ${join}
            WHERE b.published
-             AND ($1::text IS NULL OR concat_ws(' ', b.name, b.genre, b.city, b.region) ILIKE $1)
+             AND ($1::text IS NULL OR concat_ws(' ', b.name, b.genre, b.city, b.region) ILIKE $1 ${sound})
              AND ($2::text IS NULL OR b.city = $2)
              AND ($3::text IS NULL OR b.region = $3)
            ORDER BY lower(b.name), b.slug`, [search, city ?? null, region ?? null]
@@ -41,6 +49,7 @@ export function postgresCatalogue(pool: Pool): Catalogue {
         ),
         pool.query<{ region: string }>("SELECT DISTINCT region FROM bands WHERE published ORDER BY region")
       ]);
+      for (const band of bands.rows) if (!band.gateway) delete band.gateway;
       return { bands: bands.rows, cities: cities.rows.map((row) => row.city), regions: regions.rows.map((row) => row.region) };
     },
     async searchMusic({ q, city, region }) {
@@ -64,8 +73,10 @@ export function postgresCatalogue(pool: Pool): Catalogue {
       return { releases: releases.rows, tracks: tracks.rows };
     },
     async band(slug) {
-      const result = await pool.query<Band>(`SELECT ${bandColumns} FROM bands b WHERE b.slug = $1 AND b.published`, [slug]);
+      const { select, join } = await bandQuery();
+      const result = await pool.query<Band>(`SELECT ${select} FROM bands b ${join} WHERE b.slug = $1 AND b.published`, [slug]);
       const band = result.rows[0];
+      if (band && !band.gateway) delete band.gateway;
       if (!band) return null;
       const [releases, trivia] = await Promise.all([pool.query<Release>(
         `SELECT ${releaseColumns} FROM releases r

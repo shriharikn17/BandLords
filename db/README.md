@@ -43,6 +43,14 @@ Create a band draft, check the source and publish it with a reason. For a new si
 
 Migration 007 revokes direct catalogue access from Supabase `anon` and `authenticated` roles. Confirm external consumers, inherited privileges, role ownership and Data API exposure before applying it. Check both session access and a real login/logout in an authorised test project. Backups include private submissions and require restricted access.
 
+## Task 4 · Gateway Tracks
+
+Rehearse [008](migrations/008_gateway.sql) after 007 in one transaction on a disposable database. Existing reviews have no public introduction. Verify the exact official version, embedding rights and cue before adding an introduction in a new review or correction. Keep rights evidence and audit notes private. A reference artist and characteristic must be supplied together. Use the public reason to explain the connection.
+
+The view selects one current, credited, published default per band, preferring YouTube and then the latest review within each provider. Expired, withdrawn or unpublished entries disappear from discovery. Play and provider links recheck the revision through Express. A band without an eligible recording retains its archive and Save action. The YouTube player loads on request with autoplay disabled. Spotify uses an official link and a manual seek hint.
+
+Before real use, confirm provider terms and privacy consent, record rights evidence and check actual mobile and desktop playback with authorised recordings. The [reference notes](references.md) document metadata leads only. The [YouTube API](https://developers.google.com/youtube/iframe_api_reference) and [developer policies](https://developers.google.com/youtube/terms/developer-policies) govern the embedded player.
+
 ## Deployment prerequisites
 
 The repository has no deployment ledger. Obtain the server version, applied migration checksums, schema and constraints, publication counts, orphan and collision checks, source coverage, external consumers and backup/restore evidence from the operator. Compare with the actual database before a rollout. The rehearsal does not establish those facts for a deployed system.

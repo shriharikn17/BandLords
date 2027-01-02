@@ -296,6 +296,17 @@ test("Disposable PostgreSQL migration contract", async t => {
       assert.equal((await old.track("undertow"))?.spotifyUrl, null);
       await legacy.query("UPDATE recording_reviews SET withdrawn_at=now() WHERE withdrawn_at IS NULL");
     });
+    await t.test("008 replay leaves earlier reviews ineligible for Gateway", async () => {
+      const gateway = sql("db/migrations/008_gateway.sql");
+      for (const pool of [legacy, fresh]) {
+        await pool.query(gateway);
+        await pool.query(gateway);
+        assert.equal((await pool.query("SELECT * FROM curation.gateway_tracks")).rowCount, 0);
+      }
+      for (const role of ["anon", "authenticated"]) {
+        await assert.rejects(legacy.query(`SET LOCAL ROLE ${role}; SELECT * FROM curation.gateway_tracks`), { code: "42501" });
+      }
+    });
     await t.test("private curation with real transactions", async child => {
       const { checkCuration } = await import("./curation.integration");
       await checkCuration(child, legacy);
@@ -305,7 +316,7 @@ test("Disposable PostgreSQL migration contract", async t => {
       const recovered = connect("recovered");
       run("pg_dump", [...connection, "-Fc", "-f", backup, "legacy"]);
       run("pg_restore", [...connection, "--exit-on-error", "--single-transaction", "-d", "recovered", backup]);
-      for (const table of ["curation.audit", "curation.submissions", "recording_reviews", "catalogue_tracks"]) {
+      for (const table of ["curation.audit", "curation.submissions", "recording_reviews", "catalogue_tracks", "curation.gateway_tracks"]) {
         const query = `SELECT * FROM ${table} ORDER BY 1`;
         assert.deepEqual((await recovered.query(query)).rows, (await legacy.query(query)).rows);
       }

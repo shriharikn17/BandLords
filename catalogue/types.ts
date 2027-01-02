@@ -1,7 +1,20 @@
 import type { MerchCatalogue, MerchFilters, MerchItem } from "./merch";
 import type { GigDetail, GigFilters, GigSchedule } from "./gigs";
 
+export type Gateway = {
+  revision: string;
+  title: string;
+  slug: string;
+  version: string;
+  url: string;
+  cue: number | null;
+  reason: string;
+  reference: string | null;
+  characteristic: string | null;
+};
+
 export type Band = {
+  gateway?: Gateway;
   slug: string;
   name: string;
   city: string;
@@ -44,6 +57,7 @@ export type Archive = { bands: Band[]; cities: string[]; regions: string[] };
 export type MusicMatches = { releases: Release[]; tracks: Track[] };
 export type Discovery = Archive & MusicMatches;
 export type Home = {
+  references: string[];
   bands: Band[];
   cities: string[];
   featuredBand: Band | null;

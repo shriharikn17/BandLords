@@ -2,7 +2,7 @@ import type { Archive, ArchiveFilters } from "@/catalogue/types";
 
 export function CatalogueFilters({ action, filters, cities, regions, placeholder, label, submit }: {
   action: string;
-  filters: ArchiveFilters;
+  filters: ArchiveFilters & { reference?: string };
   cities: Archive["cities"];
   regions: Archive["regions"];
   placeholder: string;
@@ -15,6 +15,7 @@ export function CatalogueFilters({ action, filters, cities, regions, placeholder
 
   return (
     <form action={action} method="get" className="filter-bar" role="search" aria-label={label}>
+      {filters.reference && <input type="hidden" name="reference" value={filters.reference} />}
       <label>
         <span>Search</span>
         <input type="search" name="q" placeholder={placeholder} defaultValue={q} maxLength={120} />

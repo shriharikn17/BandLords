@@ -25,9 +25,9 @@ export async function submit(db: Pool, form: URLSearchParams) {
   return transaction(db, async client => {
     // A small shared inbox needs one limit across all server instances.
     await client.query("SELECT pg_advisory_xact_lock(702)");
-    const { id } = await target(client, tip);
+    const id = tip.target ? (await target(client, tip)).id : null;
     const { rows: [limit] } = await client.query(`
-      SELECT count(*)::int AS total, count(*) FILTER (WHERE kind=$1 AND target_id=$2)::int AS per_target
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE kind=$1 AND target_id IS NOT DISTINCT FROM $2)::int AS per_target
       FROM curation.submissions WHERE created_at > now() - interval '10 minutes'`,
       [tip.kind, id]);
     if (limit.total >= 60 || limit.per_target >= 5) throw new Invalid();
@@ -57,16 +57,20 @@ export async function dashboard(db: Pool, auth: Identity, token: string) {
 }
 
 async function readDashboard(db: PoolClient) {
+  const { rows: [schema] } = await db.query("SELECT to_regclass('curation.current_gigs') IS NOT NULL AS enabled");
   const queue = await db.query<{
     receipt: string; kind: string; slug: string; source: string; claim: string; contact: string | null;
   }>(`
-    SELECT s.receipt, s.kind, coalesce(b.slug,g.slug,t.slug) AS slug, s.source, s.claim, s.contact
+    SELECT s.receipt, s.kind, coalesce(b.slug,g.slug,t.slug,'New gig') AS slug, s.source, s.claim, s.contact
     FROM curation.submissions s
     LEFT JOIN bands b ON s.kind='band' AND b.id=s.target_id
     LEFT JOIN gigs g ON s.kind='gig' AND g.id=s.target_id
+    ${schema.enabled ? "LEFT JOIN curation.current_gigs r ON r.gig_id=g.id" : ""}
     LEFT JOIN tracks t ON s.kind='playback' AND t.id=s.target_id
     WHERE s.resolved_at IS NULL
     ORDER BY CASE
+      ${schema.enabled ? `WHEN r.local_date BETWEEN (now() AT TIME ZONE 'Asia/Kolkata')::date
+        AND (now() AT TIME ZONE 'Asia/Kolkata')::date + 3 THEN 0` : ""}
       WHEN g.starts_at BETWEEN now() AND now()+interval '72 hours' THEN 0
       WHEN EXISTS (SELECT 1 FROM playable_recordings p WHERE p.track_id=t.id AND p.url=s.source AND p.is_default) THEN 1
       ELSE 2 END, s.created_at, s.receipt`);

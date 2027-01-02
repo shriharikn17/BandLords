@@ -10,6 +10,7 @@ export function LibraryButton({ entry }: { entry: LibraryEntry }) {
   const merch = entry.kind === "merch";
   const label = band ? (saved ? "Remove saved band" : "Save band")
     : merch ? (saved ? "Remove from wishlist" : "Add to wishlist")
+    : entry.kind === "gigs" ? (saved ? "Remove saved show" : "Save show")
     : saved ? "Remove from library" : "Save to library";
 
   return (

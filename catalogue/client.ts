@@ -22,7 +22,12 @@ async function getFiltered<T>(path: string, filters: Record<string, string | num
 
 export const getArchive = (filters: ArchiveFilters = {}) => getFiltered<Archive>("archive", filters);
 export const getDiscovery = (filters: ArchiveFilters & { reference?: string }) => getFiltered<Discovery>("discover", filters);
-export const getGigs = (filters: GigFilters = {}) => getFiltered<GigSchedule>("gigs", filters);
+export async function getGigs(filters: GigFilters = {}) {
+  const schedule = await getFiltered<GigSchedule>("gigs", filters);
+  // Older API installations still serve the legacy calendar to existing consumers.
+  if (schedule.demo) return schedule;
+  return { ...schedule, gigs: schedule.gigs.filter(gig => gig.revision) };
+}
 export const getMerch = (filters: MerchFilters = {}) => getFiltered<MerchCatalogue>("merch", filters);
 
 export async function getHome() {

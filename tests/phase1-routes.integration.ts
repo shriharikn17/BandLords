@@ -179,3 +179,18 @@ test("curator data stays private and guest reports fail closed without a review 
   assert.match(submit.body, /fault-line/);
   await request("/api/submit", 503, form);
 });
+
+test("reviewed entry works without audio and stale ticket links fail closed", async () => {
+  const { body } = await request("/gigs/highland-heavy");
+  assert.match(body, /0 of 1 playable/);
+  assert.match(body, /Official tickets/);
+  assert.match(body, /Official event source/);
+  assert.doesNotMatch(body, /Play on YouTube|<time dateTime="[^"]*T[^"]*">[^<]*00:00/);
+  const ticket = await request("/api/gigs/amplifier-night/tickets?revision=1", 307);
+  assert.equal(ticket.location, "https://in.bookmyshow.com/events/fixture/et123");
+  await request("/api/gigs/amplifier-night/tickets?revision=2", 404);
+  await request("/api/gigs/low-end-social/tickets?revision=1", 404);
+  const cancelled = await request("/gigs/low-end-social");
+  assert.match(cancelled.body, /Official event source/);
+  assert.doesNotMatch(cancelled.body, /Official tickets|>Going<|Save show/);
+});

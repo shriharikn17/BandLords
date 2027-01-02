@@ -4,7 +4,7 @@ import { referenceLinks } from "@/catalogue/reference-links";
 import { getDiscovery, getGigs } from "@/catalogue/client";
 import { formatDuration, referenceArtists } from "@/catalogue/metadata";
 import { Artwork, BandList, PreviewNotice, References, ReleaseList } from "../archive-ui";
-import { gigDateLabel } from "@/catalogue/gigs";
+import { gigWhen } from "@/catalogue/gigs";
 import { genreGroups, sceneGroups } from "@/catalogue/browse";
 import { readCatalogueFilters, readFilter } from "@/catalogue/filters";
 import { CatalogueFilters } from "../catalogue-filters";
@@ -105,7 +105,7 @@ export default async function ExplorePage({
           <ul className="archive-list">{gigs.map((gig) => <li key={gig.slug}>
             <Link className="entry-row" href={`/gigs/${encodeURIComponent(gig.slug)}`}>
               <span className="entry-primary"><span className="entry-title">{gig.title}</span>
-                <span className="muted">{gigDateLabel(gig.startsAt)} · {gig.city ?? gig.region}</span></span>
+                <span className="muted">{gigWhen(gig)} · {gig.city ?? gig.region}</span></span>
               <span aria-hidden="true" className="entry-arrow">↗</span>
             </Link>
           </li>)}</ul>

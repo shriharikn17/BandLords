@@ -6,8 +6,8 @@ BandLords is an Indian rock and metal discovery and archive project. The **Maste
 
 - Guests can search bands, releases, tracks and gigs at `/explore` and filter by city or region. Both `/discover` and `/archives` redirect there with HTTP 307 and retain the query string.
 - Band, release and track pages show catalogue details and credits. Track pages can link to external listening providers. The scene and genre directories group published bands.
-- The `/gigs` calendar lists events by date. Gig pages show the lineup, status and source information, with official ticket links when available.
-- `/library` stores followed bands, saved music, gig plans and collections in the current browser. Saved gigs refresh their status and schedule. Existing merchandise titles remain readable without listing links.
+- The `/gigs` calendar lists reviewed shows by IST date. Gig pages keep official entry information visible during lineup previews. Next selects another eligible act. Tickets recheck the current review before redirecting.
+- `/library` stores followed bands, saved music, saved shows, legacy gig plans and collections in the current browser. Saved gigs refresh their status and schedule. Existing merchandise titles remain readable without listing links.
 - `/submit` accepts listing corrections and playback reports with a private receipt. `/admin` supports curator review, publication and withdrawal with a configured database and Supabase Auth. The demo displays the forms with submissions disabled.
 
 Preview identities, musician profiles, community workflows and merchandise are deferred. The public API no longer serves `/api/merch` or `/api/merch/:slug`. External consumer compatibility is unresolved.

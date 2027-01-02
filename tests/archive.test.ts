@@ -119,7 +119,7 @@ test("the gig calendar filters by scene and keeps cancelled gigs accessible by t
   assert.deepEqual(calendar.gigs.map(({ slug }) => slug), ["amplifier-night", "after-the-monsoon", "highland-heavy"]);
 
   const current = calendar.gigs[0];
-  const date = gigDay(current.startsAt);
+  const date = gigDay(current.startsAt!);
   const filtered = await fetch(`${baseUrl}/api/gigs?city=Bengaluru&region=Karnataka&genre=Post-rock&band=tidal-static&from=${date}&to=${date}`);
   assert.deepEqual(((await filtered.json()) as GigSchedule).gigs.map(({ slug }) => slug), [current.slug]);
 
@@ -127,11 +127,11 @@ test("the gig calendar filters by scene and keeps cancelled gigs accessible by t
   assert.equal(cancelled.status, 200);
   assert.equal(((await cancelled.json()) as { record: GigDetail }).record.status, "Cancelled");
   const history = await fetch(`${baseUrl}/api/gigs?band=basalt-veil&history=1`);
-  assert.deepEqual(((await history.json()) as GigSchedule).gigs.map(({ slug }) => slug), ["amplifier-night", "low-end-social"]);
+  assert.deepEqual(((await history.json()) as GigSchedule).gigs.map(({ slug }) => slug), ["low-end-social", "amplifier-night"]);
 
   const competition = await demoCatalogue.gig("highland-heavy");
   assert.ok(competition?.applicationDeadline);
-  assert.ok(competition.applicationDeadline < competition.startsAt);
+  assert.ok(competition.applicationDeadline < competition.startsAt!);
   const invalid = await fetch(`${baseUrl}/api/gigs?from=2026-12-20&to=2026-12-19`);
   assert.equal(invalid.status, 400);
   assert.equal((await fetch(`${baseUrl}/api/gigs/missing`)).status, 404);
@@ -161,4 +161,27 @@ test("listening links only accept the supported HTTPS track and video URLs", () 
   assert.equal(listeningLink("https://youtu.be/AAAAAAAAAAA", "youtube"), "https://youtu.be/AAAAAAAAAAA");
   assert.equal(listeningLink("https://open.spotify.com.example/track/Example01", "spotify"), null);
   assert.equal(listeningLink("https://www.youtube.com/redirect?q=https://example.com", "youtube"), null);
+});
+
+test("IST date-only events, sales and schedule are independent", async () => {
+  const { gigActions, gigWhen, readGigFilters } = await import("../catalogue/gigs");
+  const today = new Date("2027-01-01T19:00:00Z");
+  const event: GigDetail = {
+    ...(await demoCatalogue.gig("amplifier-night"))!, startsAt: null, localDate: "2027-01-02",
+    sales: "Available", checkedAt: today.toISOString(), revision: "1",
+    sourceUrl: "https://in.bookmyshow.com/events/example/et123",
+    ticketUrl: "https://in.bookmyshow.com/events/example/et123"
+  };
+  assert.doesNotMatch(gigWhen(event), /IST|00:/);
+  assert.equal(gigActions(event, today).tickets, true);
+  assert.equal(gigActions({ ...event, startsAt: today.toISOString() }, today).tickets, false);
+  for (const status of ["Cancelled", "Postponed", "Completed"] as const) {
+    assert.deepEqual(gigActions({ ...event, status }, today), { upcoming: false, tickets: false });
+  }
+  assert.deepEqual(gigActions({ ...event, sales: "Sold out" }, today), { upcoming: true, tickets: false });
+  assert.equal(gigActions({ ...event, dispute: "Time uncertain" }, today).tickets, false);
+  assert.equal(gigActions({ ...event, ticketUrl: "https://in.bookmyshow.com.evil.test/events/test" }, today).tickets, false);
+  assert.equal(gigActions({ ...event, checkedAt: "2026-12-20T00:00:00Z" }, today).tickets, false);
+  const weekend = readGigFilters({ when: "weekend" }, today);
+  assert.deepEqual([weekend.from, weekend.to], ["2027-01-02", "2027-01-03"]);
 });

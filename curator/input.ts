@@ -40,13 +40,22 @@ export function source(value: string) {
 
 export function submission(form: URLSearchParams) {
   const kind = field(form, "kind");
-  const target = field(form, "target");
+  const target = field(form, "target", 160, kind === "gig");
   const contact = field(form, "contact", 254, true);
   const link = source(field(form, "source", 1000));
-  if (!["band", "gig", "playback"].includes(kind) || !/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(target) ||
+  if (!["band", "gig", "playback"].includes(kind) || (target && !/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(target)) ||
       form.get("website") || (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))) throw new Invalid();
   if (kind === "playback" && !["open.spotify.com", "www.youtube.com", "youtu.be"].includes(new URL(link).hostname)) {
     throw new Invalid();
+  }
+  if (!target) {
+    const date = field(form, "date", 10);
+    const event = field(form, "event");
+    const city = field(form, "city");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) throw new Invalid();
+    const details = field(form, "claim", 1000, true);
+    return { kind, target, contact: contact || null, claim: [date, city, event, details].join("\n"), source: link };
   }
   return { kind, target, contact: contact || null, claim: field(form, "claim", 1500), source: link };
 }

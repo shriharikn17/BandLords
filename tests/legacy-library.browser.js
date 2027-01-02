@@ -1,5 +1,4 @@
-// Playwright MCP browser_run_code_unsafe. Pass a different fixture origin as the second argument.
-async (page, origin = "http://127.0.0.1:3000") => {
+export default async function checkLegacyLibrary(browser, origin) {
   const entries = [
     { kind: "bands", slug: "basalt-veil", title: "Basalt Veil" },
     { kind: "releases", slug: "fault-lines", title: "Fault Lines" },
@@ -13,7 +12,7 @@ async (page, origin = "http://127.0.0.1:3000") => {
       id: "old", name: "Favourites", items: entries.map(({ kind, slug }) => `${kind}:${slug}`)
     }])
   };
-  const context = await page.context().browser().newContext({ viewport: { width: 360, height: 780 } });
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 } });
   try {
     const library = await context.newPage();
     const merchRequests = [];

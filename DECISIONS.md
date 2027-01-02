@@ -23,3 +23,7 @@ Keep PostgreSQL, pg, numbered SQL and Express. Rehearse additive identities and 
 Preserve legacy IDs and canonical URLs. Use direct ID reservations for aliases, explicit reviewed affiliations and source reviews bound to a specific recording version. Leave legacy event state and browser storage intact. Deployment inventory, mapping sign-off and production approval remain pending.
 
 Keep the shared slug namespace and write lock so a concurrent rename cannot take another band's alias. Separate candidates from reviews so importing a provider link never grants playback eligibility. Bind the reviewed cue to its evidence. Preserve the original review when a cue needs correction.
+
+## Continuous integration
+
+Require both CI jobs on PRs to main and run them again on pushes to main. Use the hosted runner's PostgreSQL binaries with the private socket rehearsal. Run development checks independently of the single production build, which also serves the Chromium regression. Keep production credentials outside CI.
